@@ -1,0 +1,567 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Accueil TV</title>
+<style>
+  /* 1rem = 1 % de la largeur de l'écran : l'interface s'adapte à toutes les TV */
+  :root {
+    --bg1: #0b1f3f; --bg2: #14315e; --card: rgba(255,255,255,.08);
+    --card-b: rgba(255,255,255,.16); --txt: #f3f6fb; --sub: rgba(243,246,251,.65);
+    --acc: #7cc4ff; --gold: #f2d38a;
+  }
+  html { font-size: 1vw; }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    width: 100vw; height: 100vh; overflow: hidden; color: var(--txt);
+    font-family: "Noto Sans Arabic", "Roboto", sans-serif;
+    background: radial-gradient(ellipse at 70% 20%, #2a5490 0%, transparent 55%),
+                radial-gradient(ellipse at 15% 80%, #1d3f73 0%, transparent 50%),
+                linear-gradient(160deg, var(--bg2), var(--bg1));
+  }
+  .blob { position: fixed; border-radius: 50%; filter: blur(5rem); opacity: .35; pointer-events: none; }
+  .b1 { width: 30rem; height: 30rem; background: #5b8fd6; top: -8rem; left: 38%; }
+  .b2 { width: 22rem; height: 22rem; background: #3a6fb5; bottom: -6rem; right: 10%; }
+
+  #home { position: absolute; inset: 0; padding: 2.4rem 3rem 1.6rem; display: flex; flex-direction: column; }
+
+  /* ----- ligne du haut ----- */
+  .top { display: flex; justify-content: space-between; align-items: flex-start; }
+  .greet .ar { font-size: 1.5rem; font-weight: 600; }
+  .greet .fr { font-size: .95rem; color: var(--sub); direction: ltr; text-align: right; }
+  .pills { display: flex; gap: .7rem; direction: ltr; }
+  .pill {
+    display: flex; align-items: center; gap: .5rem; padding: .55rem 1.1rem; border-radius: 3rem;
+    background: var(--card); border: .1rem solid var(--card-b); font-size: .95rem; white-space: nowrap;
+  }
+  .pill svg { width: 1.2rem; height: 1.2rem; }
+  .pill.off { color: #ffb4a8; }
+
+  /* ----- milieu : horloge + prières ----- */
+  .mid { display: flex; justify-content: space-between; align-items: center; margin-top: 1.2rem; flex: 1; }
+  .clock { text-align: right; }
+  .clock .time { font-size: 8rem; font-weight: 300; line-height: 1; letter-spacing: -.2rem; direction: ltr; display: inline-flex; align-items: baseline; gap: .6rem; }
+  .clock .time small { font-size: 2rem; font-weight: 400; color: var(--sub); }
+  .clock .date { font-size: 1.5rem; margin-top: .8rem; }
+  .clock .hijri { font-size: 1.3rem; color: var(--gold); margin-top: .3rem; }
+  .clock .fr { font-size: 1rem; color: var(--sub); margin-top: .3rem; direction: ltr; text-align: right; }
+
+  .prayer {
+    width: 34rem; padding: 1.4rem 1.6rem; border-radius: 1.4rem;
+    background: var(--card); border: .1rem solid var(--card-b); backdrop-filter: blur(1rem);
+  }
+  .prayer .lbl { font-size: 1rem; color: var(--sub); }
+  .prayer .next { font-size: 2.6rem; font-weight: 700; margin: .3rem 0 .1rem; display: flex; justify-content: space-between; align-items: baseline; }
+  .prayer .next .t { direction: ltr; }
+  .prayer .cd { font-size: 1.1rem; color: var(--acc); }
+  .prayer .list { display: flex; justify-content: space-between; margin-top: 1rem; padding: .8rem 1rem; border-radius: 1rem; background: rgba(0,0,0,.18); }
+  .prayer .p { text-align: center; flex: 1; }
+  .prayer .p .n { font-size: .95rem; color: var(--sub); }
+  .prayer .p .nf { font-size: .7rem; color: var(--sub); opacity: .8; }
+  .prayer .p .h { font-size: 1.25rem; font-weight: 700; margin-top: .2rem; direction: ltr; }
+  .prayer .p.on { color: var(--gold); }
+  .prayer .p.on .n, .prayer .p.on .nf { color: var(--gold); }
+
+  /* ----- applis ----- */
+  .sec { font-size: 1.05rem; color: var(--sub); margin: 1rem 0 .7rem; }
+  .apps { display: flex; gap: 1.1rem; direction: rtl; }
+  .app { width: 12rem; text-align: center; }
+  .tile {
+    height: 6.75rem; border-radius: 1rem; display: flex; align-items: center; justify-content: center;
+    background: rgba(255,255,255,.1); border: .1rem solid var(--card-b); overflow: hidden;
+    transition: transform .15s, box-shadow .15s;
+  }
+  .tile img.banner { width: 100%; height: 100%; object-fit: cover; }
+  .tile img.icon { width: 4rem; height: 4rem; object-fit: contain; }
+  .tile svg { width: 3.2rem; height: 3.2rem; }
+  .app .name { font-size: .95rem; margin-top: .5rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+  /* ----- cartes du bas ----- */
+  .cards { display: flex; gap: 1.1rem; margin-top: 1.4rem; }
+  .card {
+    flex: 1; display: flex; align-items: center; gap: 1rem; padding: 1.1rem 1.3rem; border-radius: 1.2rem;
+    background: var(--card); border: .1rem solid var(--card-b); min-height: 6.4rem;
+    transition: transform .15s, box-shadow .15s;
+  }
+  .card .ic { width: 3.4rem; height: 3.4rem; border-radius: .9rem; flex: none; display: flex; align-items: center; justify-content: center; background: rgba(124,196,255,.18); }
+  .card .ic svg { width: 1.8rem; height: 1.8rem; }
+  .card .tt { font-size: 1.2rem; font-weight: 700; }
+  .card .ss { font-size: .9rem; color: var(--sub); margin-top: .2rem; line-height: 1.4; }
+  .card .ss.fr { direction: ltr; text-align: right; }
+  .card .body { min-width: 0; }
+  .card .clip { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+
+  .hint { text-align: center; font-size: .85rem; color: var(--sub); margin-top: auto; padding-top: 1rem; }
+  .hint b { display: inline-block; padding: .1rem .5rem; border: .1rem solid var(--sub); border-radius: .4rem; margin: 0 .2rem; font-weight: 400; }
+
+  /* ----- focus télécommande ----- */
+  .f { outline: none; }
+  .f.focus .tile, .card.f.focus, .pill.f.focus, .gapp.f.focus .tile, .btn.f.focus {
+    transform: scale(1.08); box-shadow: 0 0 0 .3rem #fff, 0 1rem 2rem rgba(0,0,0,.4);
+  }
+  .card.f.focus { transform: scale(1.03); }
+
+  /* ----- écran toutes les applis ----- */
+  .overlay { position: absolute; inset: 0; background: rgba(7,18,38,.99); padding: 2.4rem 3rem; display: none; flex-direction: column; }
+  .overlay.show { display: flex; }
+  .ohead { display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.5rem; }
+  .ohead h2 { font-size: 2rem; }
+  .ohead h2 span { font-size: 1.1rem; color: var(--sub); font-weight: 400; margin-right: .8rem; }
+  .btn { padding: .7rem 1.4rem; border-radius: 3rem; background: var(--card); border: .1rem solid var(--card-b); font-size: 1rem; transition: transform .15s, box-shadow .15s; }
+  .btn.on { background: var(--gold); color: #1b1b1b; }
+  .grid { display: grid; grid-template-columns: repeat(6, 1fr); gap: 1.6rem 1.2rem; overflow-y: auto; padding: .6rem; scroll-behavior: smooth; }
+  .gapp { text-align: center; position: relative; }
+  .gapp .star { position: absolute; top: .4rem; left: .5rem; font-size: 1.4rem; color: var(--gold); text-shadow: 0 0 .4rem #000; }
+  .gapp .name { font-size: .95rem; margin-top: .5rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+  /* ----- message famille ----- */
+  .msgbox { margin: auto; width: 50rem; background: #10284d; border: .1rem solid var(--card-b); border-radius: 1.4rem; padding: 2rem; }
+  .msgbox h3 { font-size: 1.6rem; margin-bottom: 1rem; }
+  .msgbox textarea { width: 100%; height: 10rem; font: inherit; font-size: 1.4rem; padding: 1rem; border-radius: 1rem; border: .15rem solid var(--card-b); background: rgba(0,0,0,.25); color: var(--txt); resize: none; }
+  .msgbox textarea.focus { border-color: #fff; }
+  .msgbox .row { display: flex; gap: 1rem; margin-top: 1.2rem; }
+
+  /* ----- alerte de prière ----- */
+  #adhan { position: absolute; top: 2rem; left: 50%; transform: translateX(-50%); background: var(--gold); color: #1b1b1b; padding: 1rem 2.4rem; border-radius: 3rem; font-size: 1.4rem; font-weight: 700; display: none; box-shadow: 0 1rem 3rem rgba(0,0,0,.4); }
+  #adhan.show { display: block; }
+</style>
+</head>
+<body>
+<div class="blob b1"></div><div class="blob b2"></div>
+
+<div id="home">
+  <div class="top">
+    <div class="greet">
+      <div class="ar" id="greetAr">صباح الخير</div>
+      <div class="fr" id="greetFr">Bonjour · Bonne journée</div>
+    </div>
+    <div class="pills">
+      <div class="pill f" id="pSettings" data-act="settings" title="Paramètres">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>
+      </div>
+      <div class="pill f" id="pNet" data-act="wifi">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M5 12.5a10 10 0 0 1 14 0M8.5 16a5 5 0 0 1 7 0M2 9a15 15 0 0 1 20 0"/><circle cx="12" cy="19.5" r="1" fill="currentColor"/></svg>
+        <span id="netTxt">متصل · Connecté</span>
+      </div>
+      <div class="pill" id="pWeather">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>
+        <span id="wTxt">نواذيبو · Nouadhibou</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="mid">
+    <div class="clock">
+      <div class="time"><span id="hm">--:--</span><small id="ampm"></small></div>
+      <div class="date" id="dAr"></div>
+      <div class="hijri" id="dHijri"></div>
+      <div class="fr" id="dFr"></div>
+    </div>
+    <div class="prayer">
+      <div class="lbl">الصلاة القادمة · Prochaine prière — نواذيبو</div>
+      <div class="next"><span id="nName">—</span><span class="t" id="nTime">--:--</span></div>
+      <div class="cd" id="nCd"></div>
+      <div class="list" id="pList"></div>
+    </div>
+  </div>
+
+  <div class="sec">تطبيقاتك · Vos applications</div>
+  <div class="apps" id="apps"></div>
+
+  <div class="cards">
+    <div class="card f" id="cDhikr" data-act="dhikr">
+      <div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="#f2d38a" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg></div>
+      <div class="body"><div class="tt" id="dkTitle">أذكار الصباح</div><div class="ss clip" id="dkTxt"></div><div class="ss fr clip" id="dkFr"></div></div>
+    </div>
+    <div class="card f" id="cVerse" data-act="verse">
+      <div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="#7cc4ff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 5h7a3 3 0 0 1 3 3v12a2 2 0 0 0-2-2H2zM22 5h-7a3 3 0 0 0-3 3v12a2 2 0 0 1 2-2h8z"/></svg></div>
+      <div class="body"><div class="tt clip" id="vsTxt"></div><div class="ss fr clip" id="vsFr"></div></div>
+    </div>
+    <div class="card f" id="cRamadan" data-act="none">
+      <div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="#7cc4ff" stroke-width="2" stroke-linecap="round"><rect x="3" y="4" width="18" height="17" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg></div>
+      <div class="body"><div class="tt" id="rmTxt">رمضان</div><div class="ss" id="rmSub"></div></div>
+    </div>
+    <div class="card f" id="cMsg" data-act="msg">
+      <div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="#7cc4ff" stroke-width="2" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg></div>
+      <div class="body"><div class="tt">رسالة العائلة</div><div class="ss clip" id="msgTxt">اضغط OK لكتابة رسالة · OK pour écrire</div></div>
+    </div>
+  </div>
+
+  <div class="hint">◀ ▶ للتنقل · naviguer &nbsp; <b>OK</b> للفتح · ouvrir</div>
+</div>
+
+<!-- Toutes les applications -->
+<div class="overlay" id="allApps">
+  <div class="ohead">
+    <h2>كل التطبيقات<span>Toutes les applications</span></h2>
+    <div class="btn f" id="editFav" data-act="editfav">★ تعديل المفضلة · Modifier les favoris</div>
+  </div>
+  <div class="grid" id="grid"></div>
+</div>
+
+<!-- Message de la famille -->
+<div class="overlay" id="msgOv">
+  <div class="msgbox">
+    <h3>رسالة العائلة · Message de la famille</h3>
+    <textarea class="f" id="msgInput" maxlength="200" placeholder="اكتب رسالتك هنا… / Écrivez votre message…"></textarea>
+    <div class="row">
+      <div class="btn f" data-act="msgsave">حفظ · Enregistrer</div>
+      <div class="btn f" data-act="msgclear">مسح · Effacer</div>
+      <div class="btn f" data-act="close">رجوع · Retour</div>
+    </div>
+  </div>
+</div>
+
+<div id="adhan"></div>
+
+<script>
+/* ================= Réglages ================= */
+const CITY = { ar: 'نواذيبو', fr: 'Nouadhibou', lat: 20.9310, lng: -17.0347, tz: 0, zone: 'Africa/Nouakchott' };
+// Méthode : Ligue islamique mondiale (Fajr 18°, Icha 17°), Asr standard (Maliki/Chafiite)
+const FAJR_ANGLE = 18, ISHA_ANGLE = 17;
+// Ajustements en minutes (précaution habituelle)
+const ADJ = { fajr: 0, dhuhr: 2, asr: 0, maghrib: 2, isha: 0 };
+
+/* Pont vers Android (absent dans un navigateur : données de démonstration) */
+const A = window.Android || {
+  getApps: () => JSON.stringify([
+    { pkg: 'com.google.android.youtube.tv', label: 'YouTube' }, { pkg: 'com.netflix.ninja', label: 'Netflix' },
+    { pkg: 'com.android.chrome', label: 'Chrome' }, { pkg: 'com.google.android.apps.tv.files', label: 'Fichiers' },
+    { pkg: 'com.disney.disneyplus', label: 'Disney+' }, { pkg: 'com.amazon.amazonvideo.livingroom', label: 'Prime Video' },
+    { pkg: 'net.mbc.shahid', label: 'Shahid' }, { pkg: 'org.videolan.vlc', label: 'VLC' }]),
+  getIcon: () => '', launch: p => console.log('launch', p), openSettings: () => console.log('settings'),
+  openWifi: () => console.log('wifi'), isOnline: () => true,
+};
+
+/* ================= Stockage sûr ================= */
+const store = {
+  get(k, d) { try { const v = localStorage.getItem(k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } },
+  set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} },
+};
+
+/* ================= Heures de prière ================= */
+const rad = d => d * Math.PI / 180, deg = r => r * 180 / Math.PI;
+const fixH = h => ((h % 24) + 24) % 24, fixA = a => ((a % 360) + 360) % 360;
+
+function sunPos(jd) {
+  const D = jd - 2451545.0;
+  const g = fixA(357.529 + 0.98560028 * D), q = fixA(280.459 + 0.98564736 * D);
+  const L = fixA(q + 1.915 * Math.sin(rad(g)) + 0.020 * Math.sin(rad(2 * g)));
+  const e = 23.439 - 0.00000036 * D;
+  const RA = deg(Math.atan2(Math.cos(rad(e)) * Math.sin(rad(L)), Math.cos(rad(L)))) / 15;
+  return { decl: deg(Math.asin(Math.sin(rad(e)) * Math.sin(rad(L)))), eqt: q / 15 - fixH(RA) };
+}
+
+function prayerTimes(y, m, d) {
+  const jd = Date.UTC(y, m - 1, d) / 86400000 + 2440587.5 - CITY.lng / 360;
+  const { decl, eqt } = sunPos(jd + 0.5);
+  const lat = CITY.lat;
+  const noon = fixH(12 - eqt) + CITY.tz - CITY.lng / 15;
+  const T = a => deg(Math.acos((-Math.sin(rad(a)) - Math.sin(rad(decl)) * Math.sin(rad(lat))) /
+                               (Math.cos(rad(decl)) * Math.cos(rad(lat))))) / 15;
+  const asrAlt = deg(Math.atan(1 / (1 + Math.tan(rad(Math.abs(lat - decl))))));
+  const asr = deg(Math.acos((Math.sin(rad(asrAlt)) - Math.sin(rad(decl)) * Math.sin(rad(lat))) /
+                            (Math.cos(rad(decl)) * Math.cos(rad(lat))))) / 15;
+  const h = {
+    fajr: noon - T(FAJR_ANGLE),
+    sunrise: noon - T(0.833),
+    dhuhr: noon,
+    asr: noon + asr,
+    maghrib: noon + T(0.833),
+    isha: noon + T(ISHA_ANGLE),
+  };
+  const out = {};
+  for (const k in h) out[k] = Math.round(h[k] * 60) + (ADJ[k] || 0); // minutes depuis minuit
+  return out;
+}
+
+const PRAYERS = [
+  { k: 'fajr', ar: 'الفجر', fr: 'Fajr' }, { k: 'dhuhr', ar: 'الظهر', fr: 'Dhuhr' },
+  { k: 'asr', ar: 'العصر', fr: 'Asr' }, { k: 'maghrib', ar: 'المغرب', fr: 'Maghrib' },
+  { k: 'isha', ar: 'العشاء', fr: 'Icha' },
+];
+
+/* ================= Dates & heure (fuseau de la ville) ================= */
+function cityNow() {
+  const p = {};
+  new Intl.DateTimeFormat('en-GB', { timeZone: CITY.zone, year: 'numeric', month: 'numeric', day: 'numeric',
+    hour: 'numeric', minute: 'numeric', second: 'numeric', hourCycle: 'h23' })
+    .formatToParts(new Date()).forEach(x => p[x.type] = +x.value);
+  return p;
+}
+const h12 = min => { const h = Math.floor(min / 60) % 24, m = min % 60; return (h % 12 || 12) + ':' + String(m).padStart(2, '0'); };
+
+function fmt(locale, opts, date) {
+  try { return new Intl.DateTimeFormat(locale, Object.assign({ timeZone: CITY.zone }, opts)).format(date || new Date()); }
+  catch (e) { return ''; }
+}
+function hijriParts(date) {
+  for (const cal of ['islamic-umalqura', 'islamic-civil', 'islamic']) {
+    try {
+      const p = {};
+      new Intl.DateTimeFormat('en-u-ca-' + cal + '-nu-latn', { timeZone: CITY.zone, day: 'numeric', month: 'numeric', year: 'numeric' })
+        .formatToParts(date).forEach(x => p[x.type] = parseInt(x.value, 10));
+      if (p.month) return { cal, d: p.day, m: p.month, y: p.year };
+    } catch (e) {}
+  }
+  return null;
+}
+const HMONTHS = ['محرم','صفر','ربيع الأول','ربيع الآخر','جمادى الأولى','جمادى الآخرة','رجب','شعبان','رمضان','شوال','ذو القعدة','ذو الحجة'];
+
+/* ================= Rendu horloge + prières ================= */
+let lastAlert = '';
+function tick() {
+  const n = cityNow(), nowMin = n.hour * 60 + n.minute;
+  document.getElementById('hm').textContent = (n.hour % 12 || 12) + ':' + String(n.minute).padStart(2, '0');
+  document.getElementById('ampm').textContent = n.hour < 12 ? 'ص · AM' : 'م · PM';
+
+  const morning = n.hour >= 4 && n.hour < 12, evening = n.hour >= 17 || n.hour < 4;
+  document.getElementById('greetAr').textContent = morning ? 'صباح الخير' : evening ? 'مساء الخير' : 'طاب يومكم';
+  document.getElementById('greetFr').textContent = morning ? 'Bonjour · Bonne journée' : evening ? 'Bonsoir' : 'Bon après-midi';
+
+  const now = new Date();
+  document.getElementById('dAr').textContent = fmt('ar-u-nu-latn', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+  document.getElementById('dFr').textContent = fmt('fr-FR', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+  const hj = hijriParts(now);
+  document.getElementById('dHijri').textContent = hj ? `${hj.d} ${HMONTHS[hj.m - 1]} ${hj.y} هـ` : '';
+
+  const t = prayerTimes(n.year, n.month, n.day);
+  let next = PRAYERS.find(p => t[p.k] > nowMin), tomorrow = false;
+  if (!next) { next = PRAYERS[0]; tomorrow = true; }
+  let nextMin = tomorrow ? (() => { const d = new Date(Date.UTC(n.year, n.month - 1, n.day + 1));
+    return prayerTimes(d.getUTCFullYear(), d.getUTCMonth() + 1, d.getUTCDate()).fajr + 1440; })() : t[next.k];
+  const left = nextMin - nowMin - (n.second > 0 ? 1 : 0), lh = Math.floor(left / 60), lm = left % 60;
+  document.getElementById('nName').textContent = next.ar + ' · ' + next.fr;
+  document.getElementById('nTime').textContent = h12(nextMin % 1440);
+  document.getElementById('nCd').textContent =
+    `بعد ${lh ? lh + ' ساعة و' : ''}${lm} دقيقة · dans ${lh ? lh + ' h ' : ''}${lm} min`;
+
+  document.getElementById('pList').innerHTML = PRAYERS.map(p =>
+    `<div class="p${p.k === next.k ? ' on' : ''}"><div class="n">${p.ar}</div><div class="nf">${p.fr}</div><div class="h">${h12(t[p.k])}</div></div>`).join('');
+
+  // Bandeau pendant 10 minutes à l'heure de chaque prière
+  const cur = PRAYERS.find(p => nowMin >= t[p.k] && nowMin < t[p.k] + 10);
+  const ad = document.getElementById('adhan');
+  if (cur) { ad.textContent = `حان الآن وقت صلاة ${cur.ar} · C'est l'heure de ${cur.fr}`; ad.classList.add('show'); }
+  else ad.classList.remove('show');
+
+  // Réseau
+  const on = (() => { try { return A.isOnline(); } catch (e) { return navigator.onLine; } })();
+  const net = document.getElementById('pNet');
+  net.classList.toggle('off', !on);
+  document.getElementById('netTxt').textContent = on ? 'متصل · Connecté' : 'غير متصل · Hors ligne';
+}
+
+/* ================= Ramadan ================= */
+function ramadan() {
+  const base = new Date();
+  for (let i = 0; i < 400; i++) {
+    const d = new Date(base.getTime() + i * 86400000), h = hijriParts(d);
+    if (!h) break;
+    if (h.m === 9) {
+      if (i === 0) {
+        document.getElementById('rmTxt').textContent = `رمضان كريم · اليوم ${h.d}`;
+        document.getElementById('rmSub').textContent = `Ramadan Moubarak · jour ${h.d}`;
+        return;
+      }
+      document.getElementById('rmTxt').textContent = `رمضان بعد ${i} يوم`;
+      document.getElementById('rmSub').textContent = `Ramadan dans ${i} jours (approx.)`;
+      return;
+    }
+  }
+}
+
+/* ================= Météo (Open-Meteo, sans clé) ================= */
+const WCODE = c => c === 0 ? ['صافٍ', 'Dégagé'] : c <= 3 ? ['غائم جزئياً', 'Nuageux'] : c <= 48 ? ['ضباب', 'Brouillard']
+  : c <= 67 ? ['مطر', 'Pluie'] : c <= 77 ? ['ثلج', 'Neige'] : c <= 82 ? ['زخات', 'Averses'] : ['عاصفة', 'Orage'];
+function showWeather(w) {
+  if (!w) return;
+  const [ar, fr] = WCODE(w.code);
+  document.getElementById('wTxt').textContent = `${Math.round(w.t)}° ${ar} · ${fr} · ${CITY.ar}`;
+}
+async function weather() {
+  showWeather(store.get('weather', null));
+  try {
+    const r = await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${CITY.lat}&longitude=${CITY.lng}&current=temperature_2m,weather_code&timezone=auto`);
+    const j = await r.json();
+    const w = { t: j.current.temperature_2m, code: j.current.weather_code };
+    store.set('weather', w); showWeather(w);
+  } catch (e) {}
+}
+
+/* ================= Adhkar & versets ================= */
+const ADHKAR = [
+  ['سُبْحَانَ اللَّهِ وَبِحَمْدِهِ', 'Gloire et louange à Allah (100 fois)'],
+  ['أَسْتَغْفِرُ اللَّهَ وَأَتُوبُ إِلَيْهِ', 'Je demande pardon à Allah et je me repens à Lui'],
+  ['لَا إِلَٰهَ إِلَّا اللَّهُ وَحْدَهُ لَا شَرِيكَ لَهُ، لَهُ الْمُلْكُ وَلَهُ الْحَمْدُ وَهُوَ عَلَىٰ كُلِّ شَيْءٍ قَدِيرٌ', 'Nul dieu sauf Allah, Seul, sans associé ; à Lui la royauté et la louange, Il est capable de toute chose'],
+  ['حَسْبِيَ اللَّهُ لَا إِلَٰهَ إِلَّا هُوَ عَلَيْهِ تَوَكَّلْتُ وَهُوَ رَبُّ الْعَرْشِ الْعَظِيمِ', 'Allah me suffit, nul dieu sauf Lui ; en Lui je place ma confiance (7 fois)'],
+  ['بِسْمِ اللَّهِ الَّذِي لَا يَضُرُّ مَعَ اسْمِهِ شَيْءٌ فِي الْأَرْضِ وَلَا فِي السَّمَاءِ وَهُوَ السَّمِيعُ الْعَلِيمُ', 'Au nom d\'Allah, avec le nom de qui rien ne nuit sur terre ni au ciel (3 fois)'],
+  ['اللَّهُمَّ صَلِّ وَسَلِّمْ عَلَىٰ نَبِيِّنَا مُحَمَّدٍ', 'Ô Allah, prie sur notre Prophète Muhammad et salue-le'],
+];
+const VERSES = [
+  ['فَإِنَّ مَعَ الْعُسْرِ يُسْرًا', 'Certes, avec la difficulté vient la facilité — Ach-Charh 5'],
+  ['فَاذْكُرُونِي أَذْكُرْكُمْ', 'Souvenez-vous de Moi, Je Me souviendrai de vous — Al-Baqara 152'],
+  ['وَقُل رَّبِّ زِدْنِي عِلْمًا', 'Et dis : « Seigneur, accrois mes connaissances » — Ta-Ha 114'],
+  ['أَلَا بِذِكْرِ اللَّهِ تَطْمَئِنُّ الْقُلُوبُ', 'C\'est par l\'évocation d\'Allah que les cœurs se tranquillisent — Ar-Ra\'d 28'],
+  ['وَمَن يَتَوَكَّلْ عَلَى اللَّهِ فَهُوَ حَسْبُهُ', 'Quiconque place sa confiance en Allah, Il lui suffit — At-Talaq 3'],
+  ['لَا يُكَلِّفُ اللَّهُ نَفْسًا إِلَّا وُسْعَهَا', 'Allah n\'impose à aucune âme une charge supérieure à sa capacité — Al-Baqara 286'],
+  ['وَهُوَ مَعَكُمْ أَيْنَ مَا كُنتُمْ', 'Il est avec vous où que vous soyez — Al-Hadid 4'],
+];
+let dkI = 0, vsI = Math.floor(Date.now() / 86400000) % VERSES.length;
+function showDhikr() {
+  const h = cityNow().hour, morning = h >= 3 && h < 14;
+  document.getElementById('dkTitle').textContent = morning ? 'أذكار الصباح · Matin' : 'أذكار المساء · Soir';
+  document.getElementById('dkTxt').textContent = ADHKAR[dkI][0];
+  document.getElementById('dkFr').textContent = ADHKAR[dkI][1];
+}
+function showVerse() {
+  document.getElementById('vsTxt').textContent = '﴿ ' + VERSES[vsI][0] + ' ﴾';
+  document.getElementById('vsFr').textContent = VERSES[vsI][1];
+}
+
+/* ================= Applications ================= */
+let allApps = [], favs = null, editMode = false;
+const iconCache = {};
+const DEFAULT_FAVS = ['youtube', 'netflix', 'shahid', 'disney', 'amazonvideo', 'primevideo', 'chrome', 'browser', 'vlc', 'files', 'kodi', 'iptv'];
+
+function loadApps() {
+  try { allApps = JSON.parse(A.getApps()) || []; } catch (e) { allApps = []; }
+  allApps.sort((a, b) => a.label.localeCompare(b.label));
+  favs = store.get('favs', null);
+  if (!favs) {
+    favs = [];
+    DEFAULT_FAVS.forEach(k => allApps.forEach(a => { if (a.pkg.toLowerCase().includes(k) && !favs.includes(a.pkg)) favs.push(a.pkg); }));
+    allApps.forEach(a => { if (favs.length < 5 && !favs.includes(a.pkg)) favs.push(a.pkg); });
+    favs = favs.slice(0, 5);
+  }
+  favs = favs.filter(p => allApps.some(a => a.pkg === p));
+}
+
+function icon(pkg) {
+  if (!(pkg in iconCache)) { try { iconCache[pkg] = JSON.parse(A.getIcon(pkg) || 'null'); } catch (e) { iconCache[pkg] = null; } }
+  return iconCache[pkg];
+}
+function tileHTML(app) {
+  const ic = icon(app.pkg);
+  if (ic && ic.data) return `<div class="tile"><img class="${ic.banner ? 'banner' : 'icon'}" src="${ic.data}" alt=""></div>`;
+  return `<div class="tile" style="font-size:2.4rem;font-weight:700">${app.label.charAt(0)}</div>`;
+}
+const esc = s => s.replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+
+const SVG_ALL = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="2"/><rect x="14" y="3" width="7" height="7" rx="2"/><rect x="3" y="14" width="7" height="7" rx="2"/><rect x="14" y="14" width="7" height="7" rx="2"/></svg>';
+const SVG_SET = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M12 1v4M12 19v4M4.2 4.2l2.8 2.8M17 17l2.8 2.8M1 12h4M19 12h4M4.2 19.8 7 17M17 7l2.8-2.8"/></svg>';
+
+function renderApps() {
+  const row = document.getElementById('apps');
+  let h = favs.map(p => { const a = allApps.find(x => x.pkg === p);
+    return `<div class="app f" data-act="launch" data-pkg="${esc(p)}">${tileHTML(a)}<div class="name">${esc(a.label)}</div></div>`; }).join('');
+  h += `<div class="app f" data-act="settings"><div class="tile">${SVG_SET}</div><div class="name">الإعدادات · Réglages</div></div>`;
+  h += `<div class="app f" data-act="all"><div class="tile">${SVG_ALL}</div><div class="name">كل التطبيقات · Toutes</div></div>`;
+  row.innerHTML = h;
+}
+
+function renderGrid() {
+  document.getElementById('editFav').classList.toggle('on', editMode);
+  document.getElementById('grid').innerHTML = allApps.map(a =>
+    `<div class="gapp f" data-act="gapp" data-pkg="${esc(a.pkg)}">${favs.includes(a.pkg) ? '<span class="star">★</span>' : ''}${tileHTML(a)}<div class="name">${esc(a.label)}</div></div>`).join('');
+}
+
+/* ================= Navigation à la télécommande ================= */
+let layer = 'home', focused = null;
+const layerEl = () => document.getElementById(layer === 'home' ? 'home' : layer);
+function setFocus(el) {
+  if (!el) return;
+  if (focused) focused.classList.remove('focus');
+  focused = el; el.classList.add('focus');
+  if (el.tagName === 'TEXTAREA') el.focus(); else if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
+  el.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+}
+function move(dir) {
+  const items = [...layerEl().querySelectorAll('.f')];
+  if (!focused || !items.includes(focused)) return setFocus(items[0]);
+  const r = focused.getBoundingClientRect(), cx = r.left + r.width / 2, cy = r.top + r.height / 2;
+  let best = null, bestS = Infinity;
+  items.forEach(el => {
+    if (el === focused) return;
+    const b = el.getBoundingClientRect(), x = b.left + b.width / 2, y = b.top + b.height / 2;
+    const dx = x - cx, dy = y - cy;
+    let main, side;
+    if (dir === 'left')  { if (dx >= -2) return; main = -dx; side = Math.abs(dy); }
+    if (dir === 'right') { if (dx <= 2) return;  main = dx;  side = Math.abs(dy); }
+    if (dir === 'up')    { if (dy >= -2) return; main = -dy; side = Math.abs(dx); }
+    if (dir === 'down')  { if (dy <= 2) return;  main = dy;  side = Math.abs(dx); }
+    const s = main + side * 2.5;
+    if (s < bestS) { bestS = s; best = el; }
+  });
+  if (best) setFocus(best);
+}
+function openLayer(id) {
+  layer = id;
+  document.getElementById(id).classList.add('show');
+  setFocus(document.getElementById(id).querySelector('.f'));
+}
+function closeLayer() {
+  if (layer === 'home') return;
+  document.getElementById(layer).classList.remove('show');
+  layer = 'home'; editMode = false;
+  renderApps();
+  setFocus(document.querySelector('#apps .f'));
+}
+window.onBack = closeLayer; // appelé par Android (touche Retour)
+
+function activate(el) {
+  const act = el.dataset.act, pkg = el.dataset.pkg;
+  switch (act) {
+    case 'launch': A.launch(pkg); break;
+    case 'settings': A.openSettings(); break;
+    case 'wifi': A.openWifi(); break;
+    case 'all': renderGrid(); openLayer('allApps'); setFocus(document.querySelector('#grid .f') || focused); break;
+    case 'editfav': editMode = !editMode; renderGrid(); setFocus(document.getElementById('editFav')); break;
+    case 'gapp':
+      if (editMode) {
+        favs = favs.includes(pkg) ? favs.filter(p => p !== pkg) : favs.concat(pkg).slice(-7);
+        store.set('favs', favs); renderGrid();
+        setFocus(document.querySelector(`#grid .f[data-pkg="${CSS.escape(pkg)}"]`));
+      } else A.launch(pkg);
+      break;
+    case 'dhikr': dkI = (dkI + 1) % ADHKAR.length; showDhikr(); break;
+    case 'verse': vsI = (vsI + 1) % VERSES.length; showVerse(); break;
+    case 'msg': document.getElementById('msgInput').value = store.get('msg', ''); openLayer('msgOv'); break;
+    case 'msgsave': store.set('msg', document.getElementById('msgInput').value.trim()); showMsg(); closeLayer(); setFocus(document.getElementById('cMsg')); break;
+    case 'msgclear': document.getElementById('msgInput').value = ''; break;
+    case 'close': closeLayer(); break;
+  }
+}
+function showMsg() {
+  const m = store.get('msg', '');
+  document.getElementById('msgTxt').textContent = m || 'اضغط OK لكتابة رسالة · OK pour écrire';
+}
+
+document.addEventListener('keydown', e => {
+  const k = e.key, typing = focused && focused.tagName === 'TEXTAREA';
+  const dirs = { ArrowLeft: 'left', ArrowRight: 'right', ArrowUp: 'up', ArrowDown: 'down' };
+  if (dirs[k]) {
+    if (typing && (k === 'ArrowLeft' || k === 'ArrowRight')) return;
+    e.preventDefault(); move(dirs[k]);
+  } else if ((k === 'Enter' || k === ' ' || e.keyCode === 23) && !typing) {
+    e.preventDefault(); if (focused) activate(focused);
+  } else if (k === 'Escape' || k === 'GoBack' || k === 'BrowserBack') {
+    e.preventDefault(); closeLayer();
+  }
+});
+document.addEventListener('click', e => { const el = e.target.closest('.f'); if (el) { setFocus(el); activate(el); } });
+
+/* Appelé par Android quand on revient sur l'accueil (appli installée/désinstallée) */
+window.refreshApps = () => { loadApps(); if (layer === 'home') { const i = [...document.querySelectorAll('#apps .f')].indexOf(focused); renderApps(); setFocus(document.querySelectorAll('#apps .f')[Math.max(0, i)] || document.querySelector('#apps .f')); } else if (layer === 'allApps') renderGrid(); };
+
+/* ================= Démarrage ================= */
+loadApps(); renderApps(); tick(); ramadan(); weather(); showDhikr(); showVerse(); showMsg();
+setFocus(document.querySelector('#apps .f'));
+setInterval(tick, 1000 * 15);
+setInterval(weather, 1000 * 60 * 30);
+setInterval(ramadan, 1000 * 60 * 60);
+setInterval(() => { dkI = (dkI + 1) % ADHKAR.length; showDhikr(); }, 1000 * 60);
+</script>
+</body>
+</html>

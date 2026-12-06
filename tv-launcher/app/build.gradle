@@ -1,0 +1,38 @@
+plugins {
+    id 'com.android.application'
+}
+
+android {
+    namespace 'com.alphamarr.tvhome'
+    compileSdk 34
+
+    defaultConfig {
+        applicationId 'com.alphamarr.tvhome'
+        minSdk 21
+        targetSdk 34
+        versionCode 1
+        versionName '1.0'
+    }
+
+    signingConfigs {
+        release {
+            storeFile file('alphamarr.keystore')
+            storePassword 'alphamarr'
+            keyAlias 'alphamarr'
+            keyPassword 'alphamarr'
+        }
+    }
+
+    buildTypes {
+        debug { signingConfig signingConfigs.release }
+        release {
+            minifyEnabled false
+            signingConfig signingConfigs.release
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+}
