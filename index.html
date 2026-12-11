@@ -94,6 +94,37 @@ input[type=number]::-webkit-outer-spin-button,input[type=number]::-webkit-inner-
 #toast{position:fixed;top:16px;left:50%;transform:translateX(-50%) translateY(-80px);background:#10b981;color:#fff;padding:10px 20px;border-radius:10px;font-size:13px;font-weight:700;z-index:999;transition:transform .3s;white-space:nowrap}
 #toast.show{transform:translateX(-50%) translateY(0)}
 #toast.err{background:#ef4444}
+/* ===== ACCUEIL / CAISSE / DETTES ===== */
+.seg{display:flex;background:#0a1628;border:1px solid #1a3a5c;border-radius:10px;padding:3px;gap:3px;margin-bottom:12px}
+.seg button{flex:1;padding:9px 4px;border:none;border-radius:8px;background:none;color:#4a7a9b;font-size:12px;font-weight:700;cursor:pointer;font-family:Arial}
+.seg button.on{background:#1a3a5c;color:#06b6d4}
+.kpi3{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:8px}
+.kpi{background:#0d2137;border:1px solid #1a3a5c;border-radius:10px;padding:12px}
+.kpi .k{font-size:10px;color:#4a7a9b;text-transform:uppercase;letter-spacing:1px;font-weight:700}
+.kpi .v{font-size:17px;font-weight:800;margin-top:4px;font-variant-numeric:tabular-nums}
+.kpi .s{font-size:10px;color:#4a7a9b;margin-top:3px}
+.ligne{display:flex;justify-content:space-between;align-items:center;padding:8px 0;border-top:1px solid #1a3a5c;font-size:13px}
+.ligne:first-of-type{border-top:none}
+.ligne span:first-child{color:#94a3b8}.ligne span:last-child{font-weight:700;font-variant-numeric:tabular-nums}
+.barre{height:6px;background:#1a3a5c;border-radius:3px;overflow:hidden;margin-top:6px}
+.barre i{display:block;height:100%;background:#06b6d4;border-radius:3px}
+.dt-i{background:#0a1628;border:1px solid #1a3a5c;border-radius:10px;padding:12px;margin-bottom:8px}
+.dt-i.retard{border-color:rgba(239,68,68,0.6)}
+.dt-h{display:flex;justify-content:space-between;align-items:flex-start;gap:8px}
+.dt-n{font-size:14px;font-weight:800}
+.dt-s{font-size:11px;color:#4a7a9b;margin-top:2px}
+.dt-r{font-size:15px;font-weight:800;text-align:right;white-space:nowrap}
+.dt-a{display:flex;gap:6px;margin-top:10px;flex-wrap:wrap}
+.mini{padding:7px 10px;border-radius:8px;border:1px solid #2a4a6c;background:#0d2137;color:#cbd5e1;font-size:12px;font-weight:700;cursor:pointer;font-family:Arial}
+.mini.ok{border-color:rgba(16,185,129,0.5);color:#10b981}
+.mini.rd{border-color:rgba(239,68,68,0.4);color:#ef4444}
+.mini.wa{border-color:rgba(37,211,102,0.5);color:#25d366}
+.tag{display:inline-block;font-size:10px;font-weight:700;padding:2px 7px;border-radius:6px;margin-left:6px;vertical-align:middle}
+.tag.r{background:rgba(239,68,68,0.15);color:#ef4444}
+.tag.v{background:rgba(16,185,129,0.15);color:#10b981}
+.plus-g{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.plus-g button{padding:16px 8px;border-radius:12px;border:1px solid #1a3a5c;background:#0a1628;color:#fff;font-size:13px;font-weight:700;cursor:pointer;font-family:Arial}
+.plus-g button em{display:block;font-size:22px;font-style:normal;margin-bottom:4px}
 </style>
 </head>
 <body>
@@ -106,7 +137,7 @@ input[type=number]::-webkit-outer-spin-button,input[type=number]::-webkit-inner-
   <!-- ═══ RÉSUMÉ GLOBAL (visible sur toutes les pages de saisie) ═══ -->
 
   <!-- PAGE PRODUCTION -->
-  <div class="pg on" id="pg-production">
+  <div class="pg" id="pg-production">
     <div class="pbar" id="pbar"></div>
     <!-- Résumé global -->
     <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:8px">
@@ -380,7 +411,6 @@ input[type=number]::-webkit-outer-spin-button,input[type=number]::-webkit-inner-
       <button class="btn bbl" style="margin-top:8px;background:rgba(245,158,11,0.12);border:1px solid rgba(245,158,11,0.4);color:#f59e0b" onclick="reinitialiserTout()">🔄 Tout reinitialiser (mode test)</button>
     </div>
   </div>
-</div>
 
   <!-- PAGE REPARTITION -->
   <div class="pg" id="pg-repartition">
@@ -447,15 +477,101 @@ input[type=number]::-webkit-outer-spin-button,input[type=number]::-webkit-inner-
     </div>
   </div>
 
+  <!-- PAGE ACCUEIL (tableau de bord) -->
+  <div class="pg" id="pg-accueil">
+    <div class="seg" id="acc-seg">
+      <button data-p="jour" onclick="accPeriode('jour')">Ce jour</button>
+      <button data-p="mois" onclick="accPeriode('mois')">Ce mois</button>
+      <button data-p="tout" onclick="accPeriode('tout')">Tout</button>
+    </div>
+    <div class="benef-bloc" id="acc-netbloc">
+      <div><div style="font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:1px">Bénéfice net</div><div style="font-size:10px;opacity:.75;margin-top:2px" id="acc-netlab"></div></div>
+      <div class="bval" id="acc-net">0 MRO</div>
+    </div>
+    <div class="kpi3">
+      <div class="kpi"><div class="k">Entrées</div><div class="v" style="color:#06b6d4" id="acc-ent">0</div><div class="s">MRO</div></div>
+      <div class="kpi"><div class="k">Charges</div><div class="v" style="color:#ef4444" id="acc-chg">0</div><div class="s">MRO</div></div>
+    </div>
+    <div class="bloc">
+      <div class="bt">📥 D'où vient l'argent</div>
+      <div id="acc-src"></div>
+    </div>
+    <div class="bloc">
+      <div class="bt">📤 Où part l'argent</div>
+      <div id="acc-dep"></div>
+    </div>
+    <div class="bloc">
+      <div class="bt">🤝 Dettes</div>
+      <div class="kpi3" style="margin-bottom:4px">
+        <div class="kpi" style="background:#0a1628"><div class="k">Je dois</div><div class="v" style="color:#ef4444" id="acc-jd">0</div><div class="s" id="acc-jd-n"></div></div>
+        <div class="kpi" style="background:#0a1628"><div class="k">On me doit</div><div class="v" style="color:#10b981" id="acc-od">0</div><div class="s" id="acc-od-n"></div></div>
+      </div>
+      <div id="acc-ech"></div>
+      <button class="btn bbl" style="padding:11px" onclick="aller('dettes')">Voir les dettes</button>
+    </div>
+    <div class="r2">
+      <button class="btn bvt" style="margin-top:0" onclick="caisseRapide('entree')">➕ Entrée</button>
+      <button class="btn brd" style="margin-top:0" onclick="caisseRapide('sortie')">➖ Dépense</button>
+    </div>
+  </div>
+
+  <!-- PAGE CAISSE (journal quotidien) -->
+  <div class="pg" id="pg-caisse">
+    <div class="bloc">
+      <div class="bt">✍️ Nouvelle opération</div>
+      <div class="seg" id="cs-type">
+        <button data-t="sortie" onclick="csType('sortie')">➖ Dépense</button>
+        <button data-t="entree" onclick="csType('entree')">➕ Entrée</button>
+      </div>
+      <label>Catégorie</label>
+      <select class="sel" id="cs-cat"></select>
+      <label>Montant (MRO)</label>
+      <input class="inp" type="number" inputmode="numeric" id="cs-mont" placeholder="0"/>
+      <label>Note (facultatif)</label>
+      <input class="inp" type="text" id="cs-note" placeholder="Ex: gasoil voiture, loyer magasin…"/>
+      <button class="btn bvt" onclick="csAjouter()">💾 Enregistrer</button>
+    </div>
+    <div class="bloc">
+      <div class="bt" id="cs-jtitre">📅 Journée</div>
+      <div class="kpi3">
+        <div class="kpi" style="background:#0a1628"><div class="k">Entrées</div><div class="v" style="color:#06b6d4" id="cs-je">0</div></div>
+        <div class="kpi" style="background:#0a1628"><div class="k">Dépenses</div><div class="v" style="color:#ef4444" id="cs-js">0</div></div>
+      </div>
+      <div class="rl ve" id="cs-jsoldebox"><span>Solde du jour</span><span id="cs-jsolde">0 MRO</span></div>
+      <div id="cs-liste" style="margin-top:10px"></div>
+      <div style="font-size:11px;color:#4a7a9b;margin-top:6px">Changez la date en haut de l'écran pour voir un autre jour.</div>
+    </div>
+    <div class="bloc">
+      <div class="bt" id="cs-mtitre">🗓️ Ce mois par catégorie</div>
+      <div id="cs-mois"></div>
+    </div>
+  </div>
+
+  <!-- PAGE DETTES -->
+  <div class="pg" id="pg-dettes">
+    <div class="seg" id="dt-seg">
+      <button data-s="je_dois" onclick="dtSens('je_dois')">Je dois</button>
+      <button data-s="on_me_doit" onclick="dtSens('on_me_doit')">On me doit</button>
+    </div>
+    <div class="benef-bloc" id="dt-totbloc">
+      <div><div style="font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:1px" id="dt-totlab">Reste à payer</div><div style="font-size:10px;opacity:.75;margin-top:2px" id="dt-totsub"></div></div>
+      <div class="bval" id="dt-tot">0 MRO</div>
+    </div>
+    <button class="btn bor" style="margin-top:0;margin-bottom:12px" onclick="dtNouvelle()" id="dt-btnnew">➕ Nouvelle dette</button>
+    <div id="dt-liste"></div>
+    <div id="dt-soldees"></div>
+  </div>
+
+</div><!-- fin #app -->
+
 <!-- NAV -->
 <div class="nav">
-  <button class="nb on" id="nb-production" onclick="aller(String.fromCharCode(112,114,111,100,117,99,116,105,111,110))"><em>🐟</em>Production</button>
-  <button class="nb" id="nb-frais" onclick="aller(String.fromCharCode(102,114,97,105,115))"><em>💸</em>Frais</button>
-  <button class="nb" id="nb-bons" onclick="aller(String.fromCharCode(98,111,110,115))"><em>📄</em>Bons</button>
-  <button class="nb" id="nb-archives" onclick="aller(String.fromCharCode(97,114,99,104,105,118,101,115))"><em>📋</em>Archives</button>
-  <button class="nb" id="nb-quinzaine" onclick="aller('quinzaine')"><em>🗓️</em>Quinzaine</button>
-  <button class="nb" id="nb-repartition" onclick="aller('repartition')"><em>🧾</em>Répart.</button>
-  <button class="nb" id="nb-pirogues" onclick="aller(String.fromCharCode(112,105,114,111,103,117,101,115))"><em>🚤</em>Pirogues</button>
+  <button class="nb on" id="nb-accueil" onclick="aller('accueil')"><em>🏠</em>Accueil</button>
+  <button class="nb" id="nb-production" onclick="aller('production')"><em>🐟</em>Production</button>
+  <button class="nb" id="nb-frais" onclick="aller('frais')"><em>💸</em>Frais</button>
+  <button class="nb" id="nb-caisse" onclick="aller('caisse')"><em>📒</em>Caisse</button>
+  <button class="nb" id="nb-dettes" onclick="aller('dettes')"><em>🤝</em>Dettes</button>
+  <button class="nb" id="nb-plus" onclick="ouvrirPlus()"><em>☰</em>Plus</button>
 </div>
 
 <div class="mover" id="modal" style="display:none" onclick="if(event.target===this)fermerModal()">
@@ -501,7 +617,31 @@ var filt='tout';
 
 function sP(){localStorage.setItem('am-p',JSON.stringify(pirs));}
 function sT(){localStorage.setItem('am-t',JSON.stringify(txs));}
-function sA(){localStorage.setItem('am-a',JSON.stringify(avs));}
+function sA(){syncTxAvances();localStorage.setItem('am-a',JSON.stringify(avs));}
+// Recalcule les avances de chaque journee (non verrouillee) a partir de la liste
+// des avances : une avance ajoutee/supprimee apres l'enregistrement des frais
+// est ainsi toujours prise en compte dans la situation et le benefice.
+function syncTxAvances(){
+  if(typeof txs==='undefined')return;
+  var changed=false;
+  for(var i=0;i<txs.length;i++){
+    var t=txs[i]; if(t.archived) continue;
+    var a=0; for(var j=0;j<avs.length;j++){if(avs[j].pirId===t.pirId&&avs[j].date===t.date)a+=Number(avs[j].montant)||0;}
+    if((t.avances||0)!==a){t.avances=a;t.benef=(Number(t.recette)||0)-(Number(t.totalFrais)||0)-a;changed=true;}
+  }
+  if(changed) localStorage.setItem('am-t',JSON.stringify(txs));
+}
+// Avances saisies un jour sans production ni frais (sinon jamais comptees)
+function avancesOrphelines(pid,du,au){
+  var s=0;
+  for(var j=0;j<avs.length;j++){
+    var a=avs[j]; if(a.pirId!==pid) continue;
+    if(du&&a.date<du) continue; if(au&&a.date>au) continue;
+    var has=txs.some(function(t){return t.pirId===pid&&t.date===a.date;});
+    if(!has) s+=Number(a.montant)||0;
+  }
+  return s;
+}
 function sB(){localStorage.setItem('am-bons',JSON.stringify(bons));}
 function sBc(){localStorage.setItem('am-bon-counter',bonCounter);}
 function sQ(){localStorage.setItem('am-quinz',JSON.stringify(quinz));}
@@ -519,14 +659,22 @@ function nextBon(){bonCounter++;sBc();return 'BON-'+('000'+bonCounter).slice(-4)
 gel('di').value=new Date().toISOString().split('T')[0];
 
 // NAV
+var pageCourante='accueil';
 function aller(p){
-  var pages=['production','frais','bons','archives','quinzaine','repartition','pirogues'];
+  var pages=['accueil','production','frais','caisse','dettes','bons','archives','quinzaine','repartition','pirogues'];
+  var dansPlus=['bons','archives','quinzaine','repartition','pirogues'].indexOf(p)>=0;
+  pageCourante=p;
   for(var i=0;i<pages.length;i++){
     var n=pages[i];
     var pe=gel('pg-'+n), ne=gel('nb-'+n);
     if(pe) pe.className=n===p?'pg on':'pg';
     if(ne) ne.className=n===p?'nb on':'nb';
   }
+  var np=gel('nb-plus'); if(np) np.className=dansPlus?'nb on':'nb';
+  window.scrollTo(0,0);
+  if(p==='accueil') renderAccueil();
+  if(p==='caisse') renderCaisse();
+  if(p==='dettes') renderDettes();
   if(p==='archives') renderArch();
   if(p==='pirogues') renderPirs();
   if(p==='repartition'){repOnDate();}
@@ -593,6 +741,7 @@ function globalTotals(pid){
     if(!du||data[i].date<du) du=data[i].date;
     if(!au||data[i].date>au) au=data[i].date;
   }
+  fr+=avancesOrphelines(pid);
   return {rec:rec, fr:fr, net:rec-fr, du:du, au:au, n:data.length};
 }
 function dFull(d){ return d?new Date(d+'T12:00:00').toLocaleDateString('fr-FR',{day:'2-digit',month:'2-digit',year:'numeric'}):''; }
@@ -1231,6 +1380,7 @@ function quinzTotaux(pid,du,au){
   var data=txs.filter(function(t){return t.pirId===pid && t.date>=du && t.date<=au;});
   var rec=0, fr=0;
   for(var i=0;i<data.length;i++){ rec+=data[i].recette; fr+=data[i].totalFrais+(data[i].avances||0); }
+  fr+=avancesOrphelines(pid,du,au);
   return {rec:rec, fr:fr, benef:rec-fr, n:data.length};
 }
 function calcQuinz(){
@@ -1624,7 +1774,7 @@ function reinitialiserTout(){
 
 // EXPORT / IMPORT
 function exportData(){
-  var data={pirs:pirs,txs:txs,avs:avs,bons:bons,bonCounter:bonCounter,quinz:quinz,exportDate:new Date().toISOString()};
+  var data={pirs:pirs,txs:txs,avs:avs,bons:bons,bonCounter:bonCounter,quinz:quinz,caisse:caisse,dettes:dettes,exportDate:new Date().toISOString()};
   var json=JSON.stringify(data,null,2);
   var blob=new Blob([json],{type:'application/json'});
   var url=URL.createObjectURL(blob);
@@ -1646,7 +1796,10 @@ function importData(event){
       if(data.bons)bons=data.bons;
       if(data.bonCounter)bonCounter=data.bonCounter;
       if(data.quinz)quinz=data.quinz;
-      sP();sT();sA();sB();sBc();sQ();
+      if(data.caisse)caisse=data.caisse;
+      if(data.dettes)dettes=data.dettes;
+      sP();sT();sA();sB();sBc();sQ();sCaisse();sDettes();
+      if(pageCourante==='accueil')renderAccueil();
       pirId=pirs[0].id;
       mkBar('pbar');mkBar('pbar2');mkBar('pbar3');renderArch();
       toast('✅ Donnees importees !');
@@ -1782,13 +1935,301 @@ function toast(msg,type){
   t._t=setTimeout(function(){t.className='';},2500);
 }
 
+// ===== ACCUEIL / CAISSE / DETTES =====
+var caisse=JSON.parse(localStorage.getItem('am-caisse')||'[]');
+var dettes=JSON.parse(localStorage.getItem('am-dettes')||'[]');
+function sCaisse(){localStorage.setItem('am-caisse',JSON.stringify(caisse));}
+function sDettes(){localStorage.setItem('am-dettes',JSON.stringify(dettes));}
+function escH(x){return String(x==null?'':x).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
+function jourSel(){return (gel('di')&&gel('di').value)||repToday();}
+var CS_CATS={
+  sortie:['Carburant','Nourriture','Transport','Salaires / main d\'œuvre','Réparation / entretien','Glace / emballage','Loyer','Électricité / eau','Téléphone / internet','Taxes / administration','Dépenses personnelles','Autre dépense'],
+  entree:['Vente poisson','Paiement client','Autre vente','Apport personnel','Autre entrée']
+};
+// Ces categories deplacent de l'argent sans etre un gain ni une charge :
+// elles ne comptent pas dans le benefice.
+var CAT_DETTE_OUT='Remboursement de dette', CAT_DETTE_IN='Dette encaissée';
+function estMvtDette(c){return c.cat===CAT_DETTE_OUT||c.cat===CAT_DETTE_IN;}
+
+// ---------- Periode ----------
+var accP='mois';
+function bornes(per){
+  var j=jourSel();
+  if(per==='jour') return {du:j,au:j,lab:'Le '+dFull(j)};
+  if(per==='mois'){var m=j.slice(0,7);return {du:m+'-01',au:m+'-31',lab:new Date(j+'T12:00:00').toLocaleDateString('fr-FR',{month:'long',year:'numeric'})};}
+  return {du:'',au:'',lab:'Depuis le début'};
+}
+function dansP(d,b){return (!b.du||d>=b.du)&&(!b.au||d<=b.au);}
+
+// Totaux de toutes les activites sur une periode
+function totauxPeriode(b){
+  var r={prod:0,fraisPir:0,avPir:0,csIn:0,csOut:0,dtIn:0,dtOut:0,parPir:{},catIn:{},catOut:{}};
+  for(var i=0;i<pirs.length;i++) r.parPir[pirs[i].id]={nom:pirs[i].nom,rec:0,fr:0};
+  txs.forEach(function(t){
+    if(!dansP(t.date,b))return;
+    var pp=r.parPir[t.pirId]||(r.parPir[t.pirId]={nom:t.pirNom||'Pirogue',rec:0,fr:0});
+    r.prod+=Number(t.recette)||0; r.fraisPir+=Number(t.totalFrais)||0;
+    pp.rec+=Number(t.recette)||0; pp.fr+=Number(t.totalFrais)||0;
+  });
+  avs.forEach(function(a){
+    if(!dansP(a.date,b))return;
+    var pp=r.parPir[a.pirId]||(r.parPir[a.pirId]={nom:a.pirNom||'Pirogue',rec:0,fr:0});
+    r.avPir+=Number(a.montant)||0; pp.fr+=Number(a.montant)||0;
+  });
+  caisse.forEach(function(c){
+    if(!dansP(c.date,b))return;
+    var m=Number(c.montant)||0;
+    if(c.cat===CAT_DETTE_IN){r.dtIn+=m;return;}
+    if(c.cat===CAT_DETTE_OUT){r.dtOut+=m;return;}
+    if(c.type==='entree'){r.csIn+=m;r.catIn[c.cat]=(r.catIn[c.cat]||0)+m;}
+    else{r.csOut+=m;r.catOut[c.cat]=(r.catOut[c.cat]||0)+m;}
+  });
+  r.ent=r.prod+r.csIn; r.chg=r.fraisPir+r.avPir+r.csOut; r.net=r.ent-r.chg;
+  return r;
+}
+function lignesBarres(items,total,couleur){
+  if(!items.length) return '<div class="empty" style="padding:10px">Rien sur cette période</div>';
+  return items.map(function(it){
+    var pc=total>0?Math.max(2,Math.round(it[1]/total*100)):0;
+    return '<div style="padding:7px 0"><div style="display:flex;justify-content:space-between;font-size:13px"><span style="color:#cbd5e1">'+escH(it[0])+'</span><span style="font-weight:700;font-variant-numeric:tabular-nums">'+fmt(it[1])+' MRO</span></div><div class="barre"><i style="width:'+pc+'%;background:'+couleur+'"></i></div></div>';
+  }).join('');
+}
+
+// ---------- ACCUEIL ----------
+function accPeriode(p){accP=p;renderAccueil();}
+function renderAccueil(){
+  var bs=document.querySelectorAll('#acc-seg button');
+  for(var i=0;i<bs.length;i++) bs[i].className=bs[i].getAttribute('data-p')===accP?'on':'';
+  var b=bornes(accP), r=totauxPeriode(b), neg=r.net<0;
+  gel('acc-netbloc').className='benef-bloc'+(neg?' neg':'');
+  gel('acc-net').className='bval'+(neg?' neg':'');
+  gel('acc-net').textContent=(r.net>0?'+':'')+fmt(r.net)+' MRO';
+  gel('acc-netlab').textContent=b.lab;
+  gel('acc-ent').textContent=fmt(r.ent);
+  gel('acc-chg').textContent=fmt(r.chg);
+  var src=[];
+  Object.keys(r.parPir).forEach(function(k){var p=r.parPir[k];if(p.rec>0)src.push(['🚤 Production '+p.nom,p.rec]);});
+  Object.keys(r.catIn).forEach(function(k){src.push([k,r.catIn[k]]);});
+  src.sort(function(a,b){return b[1]-a[1];});
+  gel('acc-src').innerHTML=lignesBarres(src,r.ent,'#06b6d4');
+  var dep=[];
+  if(r.fraisPir>0) dep.push(['🚤 Frais des pirogues',r.fraisPir]);
+  if(r.avPir>0) dep.push(['💰 Avances au personnel',r.avPir]);
+  Object.keys(r.catOut).forEach(function(k){dep.push([k,r.catOut[k]]);});
+  dep.sort(function(a,b){return b[1]-a[1];});
+  gel('acc-dep').innerHTML=lignesBarres(dep,r.chg,'#ef4444');
+  // Dettes
+  var jd=0,od=0,njd=0,nod=0,ech=[];
+  var auj=repToday();
+  dettes.forEach(function(d){
+    var rest=dtReste(d); if(rest<=0)return;
+    if(d.sens==='je_dois'){jd+=rest;njd++;}else{od+=rest;nod++;}
+    if(d.echeance) ech.push(d);
+  });
+  gel('acc-jd').textContent=fmt(jd); gel('acc-jd-n').textContent=njd+' personne'+(njd>1?'s':'');
+  gel('acc-od').textContent=fmt(od); gel('acc-od-n').textContent=nod+' personne'+(nod>1?'s':'');
+  ech.sort(function(a,b){return a.echeance<b.echeance?-1:1;});
+  var h='';
+  ech.slice(0,4).forEach(function(d){
+    var ret=d.echeance<auj;
+    h+='<div class="ligne"><span>'+(d.sens==='je_dois'?'Je dois à ':'')+escH(d.nom)+(d.sens==='je_dois'?'':' me doit')+' — '+dJ(d.echeance)+(ret?'<span class="tag r">en retard</span>':'')+'</span><span style="color:'+(d.sens==='je_dois'?'#ef4444':'#10b981')+'">'+fmt(dtReste(d))+'</span></div>';
+  });
+  if(r.dtIn||r.dtOut) h+='<div style="font-size:11px;color:#4a7a9b;margin-top:6px">Sur la période : '+fmt(r.dtOut)+' MRO remboursés, '+fmt(r.dtIn)+' MRO encaissés (hors bénéfice).</div>';
+  gel('acc-ech').innerHTML=h;
+}
+function caisseRapide(t){aller('caisse');csType(t);setTimeout(function(){var e=gel('cs-mont');if(e)e.focus();},50);}
+
+// ---------- CAISSE ----------
+var csT='sortie';
+function csType(t){
+  csT=t;
+  var bs=document.querySelectorAll('#cs-type button');
+  for(var i=0;i<bs.length;i++) bs[i].className=bs[i].getAttribute('data-t')===t?'on':'';
+  gel('cs-cat').innerHTML=CS_CATS[t].map(function(c){return '<option>'+escH(c)+'</option>';}).join('');
+}
+function csAjouter(){
+  var m=parseFloat(gel('cs-mont').value)||0;
+  if(m<=0){toast('Entrez le montant','err');return;}
+  caisse.push({id:nid(),date:jourSel(),type:csT,cat:gel('cs-cat').value,montant:m,note:gel('cs-note').value.trim()});
+  sCaisse();
+  gel('cs-mont').value='';gel('cs-note').value='';
+  renderCaisse();
+  toast(csT==='entree'?'✅ Entrée enregistrée':'✅ Dépense enregistrée');
+}
+function csSupp(id){
+  var c=caisse.find(function(x){return x.id===id;}); if(!c)return;
+  if(!confirm('Supprimer « '+c.cat+' » de '+fmt(c.montant)+' MRO ?'))return;
+  if(c.detteId){
+    var d=dettes.find(function(x){return x.id===c.detteId;});
+    if(d){d.paiements=(d.paiements||[]).filter(function(p){return p.caisseId!==id;});sDettes();}
+  }
+  caisse=caisse.filter(function(x){return x.id!==id;}); sCaisse(); renderCaisse();
+  toast('Opération supprimée');
+}
+function renderCaisse(){
+  if(!gel('cs-cat').options.length) csType(csT);
+  var j=jourSel();
+  gel('cs-jtitre').textContent='📅 Journée du '+dFull(j);
+  var du=caisse.filter(function(c){return c.date===j;});
+  var e=0,s=0;
+  du.forEach(function(c){if(c.type==='entree')e+=c.montant;else s+=c.montant;});
+  gel('cs-je').textContent=fmt(e); gel('cs-js').textContent=fmt(s);
+  var so=e-s;
+  gel('cs-jsolde').textContent=(so>0?'+':'')+fmt(so)+' MRO';
+  gel('cs-jsoldebox').className='rl '+(so<0?'ro':'ve');
+  gel('cs-liste').innerHTML=du.length?du.slice().reverse().map(function(c){
+    var inn=c.type==='entree';
+    return '<div class="item"><div class="il"><div class="in">'+escH(c.cat)+'</div>'+(c.note?'<div class="is">'+escH(c.note)+'</div>':'')+'</div><div class="ir"><div style="font-size:13px;font-weight:800;color:'+(inn?'#10b981':'#ef4444')+'">'+(inn?'+':'-')+fmt(c.montant)+'</div><button class="db" onclick="csSupp('+c.id+')">✕</button></div></div>';
+  }).join(''):'<div class="empty" style="padding:12px">Aucune opération ce jour</div>';
+  var b=bornes('mois'), r=totauxPeriode(b);
+  gel('cs-mtitre').textContent='🗓️ '+b.lab+' — caisse';
+  var h='';
+  var outs=Object.keys(r.catOut).map(function(k){return [k,r.catOut[k]];}).sort(function(a,b){return b[1]-a[1];});
+  var ins=Object.keys(r.catIn).map(function(k){return [k,r.catIn[k]];}).sort(function(a,b){return b[1]-a[1];});
+  h+='<div style="font-size:11px;color:#4a7a9b;font-weight:700;margin-bottom:2px">DÉPENSES : '+fmt(r.csOut)+' MRO</div>'+lignesBarres(outs,r.csOut,'#ef4444');
+  h+='<div style="font-size:11px;color:#4a7a9b;font-weight:700;margin:10px 0 2px">ENTRÉES : '+fmt(r.csIn)+' MRO</div>'+lignesBarres(ins,r.csIn,'#06b6d4');
+  gel('cs-mois').innerHTML=h;
+}
+
+// ---------- DETTES ----------
+var dtS='je_dois';
+function dtPaye(d){return (d.paiements||[]).reduce(function(s,p){return s+(Number(p.montant)||0);},0);}
+function dtReste(d){return Math.max(0,(Number(d.montant)||0)-dtPaye(d));}
+function dtSens(s){dtS=s;renderDettes();}
+function renderDettes(){
+  var bs=document.querySelectorAll('#dt-seg button');
+  for(var i=0;i<bs.length;i++) bs[i].className=bs[i].getAttribute('data-s')===dtS?'on':'';
+  var jd=dtS==='je_dois', auj=repToday();
+  var list=dettes.filter(function(d){return d.sens===dtS;});
+  var ouvertes=list.filter(function(d){return dtReste(d)>0;}), soldees=list.filter(function(d){return dtReste(d)<=0;});
+  ouvertes.sort(function(a,b){return (a.echeance||'9999')<(b.echeance||'9999')?-1:1;});
+  var tot=ouvertes.reduce(function(s,d){return s+dtReste(d);},0);
+  var nret=ouvertes.filter(function(d){return d.echeance&&d.echeance<auj;}).length;
+  gel('dt-totlab').textContent=jd?'Reste à payer':'Reste à recevoir';
+  gel('dt-totsub').textContent=ouvertes.length+' en cours'+(nret?' · '+nret+' en retard':'');
+  gel('dt-tot').textContent=fmt(tot)+' MRO';
+  gel('dt-totbloc').className='benef-bloc'+(jd&&tot>0?' neg':'');
+  gel('dt-tot').className='bval'+(jd&&tot>0?' neg':'');
+  gel('dt-btnnew').textContent=jd?'➕ Nouvelle dette (je dois)':'➕ Nouvelle créance (on me doit)';
+  gel('dt-liste').innerHTML=ouvertes.length?ouvertes.map(function(d){
+    var paye=dtPaye(d), rest=dtReste(d), pc=d.montant>0?Math.round(paye/d.montant*100):0;
+    var ret=d.echeance&&d.echeance<auj;
+    var h='<div class="dt-i'+(ret?' retard':'')+'"><div class="dt-h"><div><div class="dt-n">'+escH(d.nom)+(ret?'<span class="tag r">en retard</span>':'')+'</div>';
+    h+='<div class="dt-s">Depuis le '+dFull(d.date)+(d.echeance?' · échéance '+dFull(d.echeance):'')+(d.motif?' · '+escH(d.motif):'')+'</div></div>';
+    h+='<div><div class="dt-r" style="color:'+(jd?'#ef4444':'#10b981')+'">'+fmt(rest)+'</div><div class="dt-s" style="text-align:right">sur '+fmt(d.montant)+' MRO</div></div></div>';
+    h+='<div class="barre"><i style="width:'+pc+'%;background:#10b981"></i></div>';
+    h+='<div class="dt-a"><button class="mini ok" onclick="dtPaiement('+d.id+')">'+(jd?'💸 Payer':'💵 Reçu')+'</button><button class="mini" onclick="dtDetail('+d.id+')">📋 Détail</button>';
+    if(!jd&&d.tel) h+='<button class="mini wa" onclick="dtRappel('+d.id+')">💬 Rappel</button>';
+    h+='</div></div>';
+    return h;
+  }).join(''):'<div class="empty">'+(jd?'Aucune dette en cours 👍':'Personne ne vous doit d\'argent')+'</div>';
+  gel('dt-soldees').innerHTML=soldees.length?'<div class="bt" style="margin-top:14px">✅ Soldées ('+soldees.length+')</div>'+soldees.map(function(d){
+    return '<div class="item"><div class="il"><div class="in">'+escH(d.nom)+'<span class="tag v">soldée</span></div><div class="is">'+fmt(d.montant)+' MRO · '+dFull(d.date)+'</div></div><div class="ir"><button class="mini" onclick="dtDetail('+d.id+')">📋</button></div></div>';
+  }).join(''):'';
+}
+function dtNouvelle(){
+  var jd=dtS==='je_dois';
+  var h='<h3>'+(jd?'Nouvelle dette — je dois':'Nouvelle créance — on me doit')+'</h3>';
+  h+='<label>'+(jd?'À qui je dois':'Qui me doit')+'</label><input class="inp" id="dn-nom" placeholder="Nom"/>';
+  h+='<label>Téléphone (facultatif)</label><input class="inp" id="dn-tel" type="tel" placeholder="Ex: 22 33 44 55"/>';
+  h+='<label>Montant (MRO)</label><input class="inp" id="dn-mont" type="number" inputmode="numeric" placeholder="0"/>';
+  h+='<div class="r2"><div><label>Date</label><input class="inp" id="dn-date" type="date" style="color-scheme:dark" value="'+jourSel()+'"/></div><div><label>Échéance</label><input class="inp" id="dn-ech" type="date" style="color-scheme:dark"/></div></div>';
+  h+='<label>Motif (facultatif)</label><input class="inp" id="dn-motif" placeholder="Ex: achat filet, prêt…"/>';
+  h+='<div class="mbtns"><button style="background:#1a3a5c;color:#94a3b8" onclick="fermerModal()">Annuler</button><button style="background:linear-gradient(135deg,#059669,#10b981);color:#fff" onclick="dtCreer()">Enregistrer</button></div>';
+  ouvrirModal(h);
+}
+function dtCreer(){
+  var nom=gel('dn-nom').value.trim(), m=parseFloat(gel('dn-mont').value)||0;
+  if(!nom){toast('Entrez le nom','err');return;}
+  if(m<=0){toast('Entrez le montant','err');return;}
+  dettes.push({id:nid(),sens:dtS,nom:nom,tel:gel('dn-tel').value.trim(),montant:m,date:gel('dn-date').value||jourSel(),echeance:gel('dn-ech').value||'',motif:gel('dn-motif').value.trim(),paiements:[]});
+  sDettes(); fermerModal(); renderDettes(); toast('✅ Enregistrée');
+}
+function dtPaiement(id){
+  var d=dettes.find(function(x){return x.id===id;}); if(!d)return;
+  var jd=d.sens==='je_dois';
+  var h='<h3>'+(jd?'Paiement à ':'Paiement reçu de ')+escH(d.nom)+'</h3>';
+  h+='<div class="rl bl"><span>Reste</span><span>'+fmt(dtReste(d))+' MRO</span></div>';
+  h+='<label>Montant (MRO)</label><input class="inp" id="dp-mont" type="number" inputmode="numeric" value="'+Math.round(dtReste(d))+'"/>';
+  h+='<label>Date</label><input class="inp" id="dp-date" type="date" style="color-scheme:dark" value="'+jourSel()+'"/>';
+  h+='<label style="display:flex;align-items:center;gap:8px;margin-top:12px;color:#cbd5e1;font-size:12px"><input type="checkbox" id="dp-cs" checked style="width:18px;height:18px"/> Inscrire aussi dans la caisse</label>';
+  h+='<div class="mbtns"><button style="background:#1a3a5c;color:#94a3b8" onclick="fermerModal()">Annuler</button><button style="background:linear-gradient(135deg,#059669,#10b981);color:#fff" onclick="dtPayer('+id+')">Valider</button></div>';
+  ouvrirModal(h);
+}
+function dtPayer(id){
+  var d=dettes.find(function(x){return x.id===id;}); if(!d)return;
+  var m=parseFloat(gel('dp-mont').value)||0, rest=dtReste(d);
+  if(m<=0){toast('Entrez le montant','err');return;}
+  if(m>rest+0.5){toast('Le montant dépasse le reste ('+fmt(rest)+' MRO)','err');return;}
+  var date=gel('dp-date').value||jourSel(), p={id:nid(),date:date,montant:m,caisseId:null};
+  if(gel('dp-cs').checked){
+    var c={id:nid(),date:date,type:d.sens==='je_dois'?'sortie':'entree',cat:d.sens==='je_dois'?CAT_DETTE_OUT:CAT_DETTE_IN,montant:m,note:d.nom,detteId:d.id};
+    caisse.push(c); sCaisse(); p.caisseId=c.id;
+  }
+  d.paiements=d.paiements||[]; d.paiements.push(p); sDettes();
+  fermerModal(); renderDettes();
+  toast(dtReste(d)<=0?'🎉 Dette soldée !':'✅ Paiement enregistré');
+}
+function dtDetail(id){
+  var d=dettes.find(function(x){return x.id===id;}); if(!d)return;
+  var h='<h3>'+escH(d.nom)+'</h3>';
+  h+='<div class="ligne"><span>'+(d.sens==='je_dois'?'Je dois':'Me doit')+'</span><span>'+fmt(d.montant)+' MRO</span></div>';
+  h+='<div class="ligne"><span>Depuis le</span><span>'+dFull(d.date)+'</span></div>';
+  if(d.echeance) h+='<div class="ligne"><span>Échéance</span><span>'+dFull(d.echeance)+'</span></div>';
+  if(d.tel) h+='<div class="ligne"><span>Téléphone</span><span>'+escH(d.tel)+'</span></div>';
+  if(d.motif) h+='<div class="ligne"><span>Motif</span><span>'+escH(d.motif)+'</span></div>';
+  h+='<div class="ligne"><span>Déjà payé</span><span style="color:#10b981">'+fmt(dtPaye(d))+' MRO</span></div>';
+  h+='<div class="ligne"><span>Reste</span><span style="color:#ef4444">'+fmt(dtReste(d))+' MRO</span></div>';
+  var ps=d.paiements||[];
+  h+='<div class="bt" style="margin-top:12px;margin-bottom:6px">Paiements ('+ps.length+')</div>';
+  h+=ps.length?ps.map(function(p){return '<div class="item"><div class="il"><div class="in">'+fmt(p.montant)+' MRO</div><div class="is">'+dFull(p.date)+(p.caisseId?' · inscrit en caisse':'')+'</div></div><div class="ir"><button class="db" onclick="dtSuppPaiement('+d.id+','+p.id+')">✕</button></div></div>';}).join(''):'<div class="empty" style="padding:8px">Aucun paiement</div>';
+  h+='<div class="mbtns"><button style="background:rgba(239,68,68,0.2);color:#ef4444" onclick="dtSupp('+d.id+')">Supprimer</button><button style="background:#1a3a5c;color:#fff" onclick="fermerModal()">Fermer</button></div>';
+  ouvrirModal(h);
+}
+function dtSuppPaiement(did,pid){
+  var d=dettes.find(function(x){return x.id===did;}); if(!d)return;
+  if(!confirm('Supprimer ce paiement ?'))return;
+  var p=(d.paiements||[]).find(function(x){return x.id===pid;});
+  if(p&&p.caisseId){caisse=caisse.filter(function(c){return c.id!==p.caisseId;});sCaisse();}
+  d.paiements=d.paiements.filter(function(x){return x.id!==pid;}); sDettes();
+  renderDettes(); dtDetail(did);
+}
+function dtSupp(id){
+  var d=dettes.find(function(x){return x.id===id;}); if(!d)return;
+  if(!confirm('Supprimer définitivement « '+d.nom+' » et ses paiements ? (les opérations déjà inscrites en caisse sont conservées)'))return;
+  dettes=dettes.filter(function(x){return x.id!==id;}); sDettes(); fermerModal(); renderDettes(); toast('Supprimée');
+}
+function dtRappel(id){
+  var d=dettes.find(function(x){return x.id===id;}); if(!d||!d.tel)return;
+  var num=d.tel.replace(/\D/g,''); if(num.length===8) num='222'+num;
+  var msg='Bonjour '+d.nom+', petit rappel : il reste '+fmt(dtReste(d))+' MRO à régler'+(d.motif?' ('+d.motif+')':'')+'. Merci. — Alphamarr';
+  window.open('https://wa.me/'+num+'?text='+encodeURIComponent(msg),'_blank');
+}
+
+// ---------- MENU PLUS ----------
+function ouvrirPlus(){
+  var it=[['bons','📄','Bons'],['archives','📋','Archives'],['quinzaine','🗓️','Quinzaine'],['repartition','🧾','Répartition'],['pirogues','🚤','Pirogues'],['sauvegarde','💾','Sauvegarde']];
+  var h='<h3>Plus</h3><div class="plus-g">'+it.map(function(x){return '<button onclick="fermerModal();'+(x[0]==='sauvegarde'?'exportData()':'aller(\''+x[0]+'\')')+'"><em>'+x[1]+'</em>'+x[2]+'</button>';}).join('')+'</div>';
+  h+='<div style="font-size:11px;color:#4a7a9b;margin-top:12px;text-align:center">Sauvegarde : télécharge un fichier avec toutes vos données. Faites-le chaque semaine.</div>';
+  ouvrirModal(h);
+}
+
 // INIT
+syncTxAvances();
+gel('di').addEventListener('change',function(){
+  if(pageCourante==='accueil')renderAccueil();
+  if(pageCourante==='caisse')renderCaisse();
+  if(pageCourante==='frais'){renderAvJour();calc();}
+  if(pageCourante==='production')calc();
+});
 mkBar('pbar');
 if(gel('rdate')){gel('rdate').value=repToday();repOnDate();}
 mkBar('pbar2');
 majMokaLabels();
 onVente();
 majLbl();
+csType('sortie');
+aller('accueil');
 
 if('serviceWorker' in navigator){
   window.addEventListener('load',function(){
