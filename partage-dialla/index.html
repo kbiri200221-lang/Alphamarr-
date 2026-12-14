@@ -81,25 +81,40 @@ textarea{width:100%;min-height:90px;font:13px/1.4 ui-monospace,monospace;color:v
 @media(prefers-reduced-motion:no-preference){.bar span{transition:width .25s}}
 #print{display:none}
 @media print{
-@page{size:A4 landscape;margin:12mm}
-body{background:#fff;color:#000;font-size:12px}
+@page{size:A4 portrait;margin:12mm 11mm 14mm}
+body{background:#fff;color:#000}
 body>*:not(#print){display:none!important}
 #print{display:block!important;color:#000;-webkit-print-color-adjust:exact;print-color-adjust:exact}
 }
-#print h1{font-size:22px;margin:0 0 2px;line-height:1.2}
-#print .meta{color:#444;margin:0 0 12px;font-size:12px}
-#print table{width:100%;border-collapse:collapse;font-size:11px}
-#print th,#print td{border:1px solid #999;padding:4px 5px;text-align:right;white-space:nowrap}
-#print th:first-child,#print td:first-child,#print .l{text-align:left}
-#print th{background:#e8eef0}
-#print tfoot td{font-weight:800;background:#f3f3ee}
-#print .sum{display:flex;flex-wrap:wrap;gap:8px 24px;margin:14px 0 0}
-#print .sum div{border-left:4px solid #999;padding:2px 10px}
-#print .sum b{display:block;font-size:17px}
-#print .neg{color:#c62828!important}
-#print .det{width:auto;min-width:60%}
-#print .foot{margin-top:18px;color:#666;font-size:10px}
+#print{font:13px/1.35 Arial,Helvetica,sans-serif;color:#000}
+#print h1{font-size:22px;margin:0 0 6px;line-height:1.2}
+#print h2{font-size:16px;margin:18px 0 6px;padding:4px 8px;background:#13242e;color:#fff;break-after:avoid;page-break-after:avoid}
+#print table{width:100%;border-collapse:collapse}
+#print td,#print th{border:1px solid #9aa5ab;padding:5px 7px;vertical-align:top}
+#print .num{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+#print .entete td{border:none;padding:2px 0;font-size:13px}
+#print .entete td:first-child{color:#444;width:32%}
+#print .bon{margin:0 0 12px;break-inside:avoid;page-break-inside:avoid}
+#print .bon .titre td{background:#e3ecef;font-weight:700;font-size:14px}
+#print .bon .sec td{background:#f4f6f7;font-weight:700;color:#13242e}
+#print .bon td.lab{width:31%}
+#print .sous td,#print td.sous{font-weight:700}
+#print .fort td,#print td.fort{font-weight:700;background:#fbf7e6}
+#print .ded{color:#000}
+#print .neg{color:#c62828!important;font-weight:700}
+#print .recap{break-inside:avoid;page-break-inside:avoid}
+#print .recap td.lab{width:62%}
+#print .liste{margin:0 0 10px;font-size:12px}
+#print .liste th{background:#e3ecef;text-align:center;font-size:11.5px}
+#print .liste tfoot td{font-weight:700;background:#fbf7e6}
+#print .liste td{white-space:nowrap}
+#print .gros{margin:12px 0 0;break-inside:avoid;page-break-inside:avoid}
+#print .gros td{width:33.3%;text-align:center;padding:9px 6px;font-size:12px;color:#333}
+#print .gros b{display:block;font-size:19px;color:#000;margin-bottom:2px}
+#print .gros b.neg{color:#c62828!important}
+#print .foot{margin-top:14px;color:#444;font-size:11px}
 </style>
+<style>@media print{@page{@bottom-right{content:'Page ' counter(page) ' / ' counter(pages);font:10px Arial,sans-serif;color:#555}}}</style>
 </head>
 <body>
 <header>
@@ -333,30 +348,52 @@ $('restore').onchange=async e=>{
 };
 
 const dfr=d=>(d||'').split('-').reverse().join('/');
-const M=v=>`<td class="${v<0?'neg':''}">${fmt(v)}</td>`;
+const M=v=>`<td class="num${v<0?' neg':''}">${fmt(v).replace(/^-/,'− ')}</td>`;
+const D=v=>`<td class="num ded">${num(v)?'− '+fmt(num(v)):'0'}</td>`;
 function periode(){const a=$('fd').value,b=$('fa').value;return a&&b?`du ${dfr(a)} au ${dfr(b)}`:a?`à partir du ${dfr(a)}`:b?`jusqu’au ${dfr(b)}`:'tous les bons enregistrés'}
-const edite=()=>'Édité le '+dfr(today());
+const edite=()=>dfr(today());
+const typeNom=t=>t==='moka'?'Poisson moka':'Congélation';
+const FR=[['transport','Transport production'],['gendarmerie','Gendarmerie'],['gardecote','Garde-côte'],['carburant','Carburant']];
+function blocBon(c){
+  const r=calculer(c),L=[],R=[];
+  if(r.type==='moka')L.push(['Poids du bon (kg)',`<td class="num">${fmt(num(c.poids))}</td>`],['Prix au kg (MRO)',`<td class="num">${fmt(num(c.prix))}</td>`],['Montant (poids × prix)',M(r.montant),'sous']);
+  else L.push(['Montant du bon',M(r.montant),'sous'],['Retenue congélation 20 %',D(r.retenue)],['Net après retenue',M(r.net),'sous']);
+  FR.forEach(([k,lab])=>L.push([lab,D(c[k])]));
+  (c.extras||[]).forEach(e=>{if(num(e.montant))L.push([e.label||'Autre frais',D(e.montant)])});
+  L.push(['Total des frais',D(r.frais),'sous'],['Reste à partager',M(r.reste),'fort']);
+  R.push(['Part du filet (1/3)',M(r.filet),'fort'],['Part de l’équipe (2/3)',M(r.equipe),'sous'],['Nombre de pêcheurs',`<td class="num">${r.pecheurs}</td>`],['Nombre de machines',`<td class="num">${r.machines}</td>`]);
+  if(r.fixes)R.push(['Parts fixes (pirogue)',`<td class="num">${r.fixes}</td>`]);
+  R.push(['Nombre total de parts',`<td class="num">${r.parts}</td>`,'sous'],['Valeur d’une part',M(r.part),'fort'],[`Total pêcheurs (${r.pecheurs} × part)`,M(r.totPecheurs),'sous'],[`Total machines (${r.machines} × part)`,M(r.totMachines),'sous']);
+  if(r.fixes)R.push([`Parts fixes (${r.fixes} × part)`,M(r.totFixes),'sous']);
+  const n=Math.max(L.length,R.length);let rows='';
+  const cell=x=>{if(!x)return '<td></td><td></td>';const c=x[2]||'';return `<td class="lab ${c}">${esc(x[0])}</td>`+x[1].replace('<td class="','<td class="'+c+' ')};
+  for(let i=0;i<n;i++)rows+=`<tr>${cell(L[i])}${cell(R[i])}</tr>`;
+  const titre=`Bon${c.bon?' n° '+esc(c.bon):''} · ${esc(dfr(c.date))} · ${typeNom(r.type)}${c.espece?' · '+esc(c.espece):''}`;
+  return `<table class="bon"><tbody><tr class="titre"><td colspan="4">${titre}</td></tr><tr class="sec"><td colspan="2">Calcul (MRO)</td><td colspan="2">Partage (MRO)</td></tr>${rows}</tbody></table>`;
+}
+function entete(titre,lignes){return `<h1>${titre}</h1><table class="entete"><tbody>${lignes.map(([k,v])=>`<tr><td>${k}</td><td><b>${v}</b></td></tr>`).join('')}</tbody></table>`}
+function gros(T){const g=(v,l)=>`<td><b class="${v<0?'neg':''}">${fmt(v).replace(/^-/,'− ')} MRO</b>${l}</td>`;
+  return `<table class="gros"><tbody><tr>${g(T.p,'Argent total des pêcheurs')}${g(T.filet,'Total filet')}${g(T.m,'Total machines')}</tr></tbody></table>`}
+const REGLE='<p class="foot">Règle de calcul : congélation, montant moins 20 % ; poisson moka, poids × prix, sans retenue. On enlève ensuite les frais. Le reste se partage en 3 : 1/3 pour le filet, 2/3 pour l’équipe, divisés par le nombre de pêcheurs + machines. Un montant en rouge est négatif.</p>';
 function etatHTML(){
-  const rows=filtered().sort((a,b)=>(a.date||'').localeCompare(b.date||'')),T=totaux(rows);
-  let tr=rows.map(s=>{const r=calculer(s);return `<tr><td>${esc(dfr(s.date))}</td><td class="l">${esc(s.bon||'')}</td><td class="l">${r.type==='moka'?'Moka':'Congélation'}${s.espece?' · '+esc(s.espece):''}</td>${M(r.montant)}${M(r.retenue)}${M(r.frais)}${M(r.reste)}${M(r.filet)}<td>${r.pecheurs}+${r.machines}${r.fixes?'+'+r.fixes:''}</td>${M(r.part)}${M(r.totPecheurs)}${M(r.totMachines)}</tr>`}).join('');
-  const S=rows.reduce((t,s)=>{const r=calculer(s);t.mo+=r.montant;t.re+=r.retenue;t.fr+=r.frais;return t},{mo:0,re:0,fr:0});
-  return `<h1>État de partage, pirogue Dialla</h1><p class="meta">Période : ${esc(periode())} · ${T.n} bon${T.n>1?'s':''} · ${edite()} · montants en MRO</p>
-  <table><thead><tr><th>Date</th><th>N° bon</th><th>Type</th><th>Montant</th><th>Retenue 20 %</th><th>Frais</th><th>Reste</th><th>Filet (1/3)</th><th>Parts</th><th>Valeur part</th><th>Pêcheurs</th><th>Machines</th></tr></thead>
-  <tbody>${tr||'<tr><td colspan="12" class="l">Aucun bon pour cette période.</td></tr>'}</tbody>
-  <tfoot><tr><td colspan="3">Total</td>${M(S.mo)}${M(S.re)}${M(S.fr)}${M(T.reste)}${M(T.filet)}<td></td>${M(T.part)}${M(T.p)}${M(T.m)}</tr></tfoot></table>
-  <div class="sum"><div><b class="${T.p<0?'neg':''}">${fmt(T.p)} MRO</b>Argent total des pêcheurs</div><div><b class="${T.part<0?'neg':''}">${fmt(T.part)} MRO</b>Un pêcheur présent sur tous ces bons</div><div><b class="${T.filet<0?'neg':''}">${fmt(T.filet)} MRO</b>Total filet</div><div><b class="${T.m<0?'neg':''}">${fmt(T.m)} MRO</b>Total machines</div></div>
-  <p class="foot">Règle : congélation moins 20 %, moka = poids × prix ; moins les frais ; reste partagé en 3 : 1/3 filet, 2/3 équipe divisés par le nombre de parts.</p>`;
+  const rows=filtered().sort((a,b)=>(a.date||'').localeCompare(b.date||''));
+  const T={n:0,mo:0,re:0,net:0,fr:0,reste:0,filet:0,eq:0,p:0,m:0,f:0,part:0,x:{transport:0,gendarmerie:0,gardecote:0,carburant:0,autres:0},cong:0,moka:0};
+  rows.forEach(c=>{const r=calculer(c);T.n++;T[r.type==='moka'?'moka':'cong']++;T.mo+=r.montant;T.re+=r.retenue;T.net+=r.net;T.fr+=r.frais;T.reste+=r.reste;T.filet+=r.filet;T.eq+=r.equipe;T.p+=r.totPecheurs;T.m+=r.totMachines;T.f+=r.totFixes;T.part+=r.part;
+    FR.forEach(([k])=>T.x[k]+=num(c[k]));(c.extras||[]).forEach(e=>T.x.autres+=num(e.montant))});
+  const head=entete('État de partage · Pirogue Dialla',[['Période',esc(periode())],['Nombre de bons',`${T.n} (${T.cong} congélation, ${T.moka} moka)`],['Édité le',edite()],['Monnaie','MRO (ouguiya)']]);
+  const bons=rows.length?rows.map(blocBon).join(''):'<p>Aucun bon pour cette période.</p>';
+  const R=[['Total des montants',M(T.mo)],['Total retenues congélation 20 %',D(T.re)],['Total net après retenue',M(T.net),'sous'],['Transport production',D(T.x.transport)],['Gendarmerie',D(T.x.gendarmerie)],['Garde-côte',D(T.x.gardecote)],['Carburant',D(T.x.carburant)]];
+  if(T.x.autres)R.push(['Autres frais',D(T.x.autres)]);
+  R.push(['Total des frais',D(T.fr),'sous'],['Total reste à partager (solde)',M(T.reste),'fort'],['Total filet (1/3)',M(T.filet),'fort'],['Total équipe (2/3)',M(T.eq),'sous'],['Total pêcheurs',M(T.p),'fort'],['Total machines',M(T.m),'sous']);
+  if(T.f)R.push(['Total parts fixes',M(T.f),'sous']);
+  R.push(['Un pêcheur présent sur tous ces bons',M(T.part),'fort']);
+  const liste=rows.length?`<h2>Résumé par bon</h2><table class="liste"><thead><tr><th>Date</th><th>N° bon</th><th>Type</th><th>Reste à partager</th><th>Filet</th><th>Pêcheurs</th><th>Machines</th></tr></thead><tbody>${rows.map(c=>{const r=calculer(c);return `<tr><td>${esc(dfr(c.date))}</td><td>${esc(c.bon||'')}</td><td>${r.type==='moka'?'Moka':'Congélation'}</td>${M(r.reste)}${M(r.filet)}${M(r.totPecheurs)}${M(r.totMachines)}</tr>`}).join('')}</tbody><tfoot><tr><td colspan="3">Total (${T.n} bons)</td>${M(T.reste)}${M(T.filet)}${M(T.p)}${M(T.m)}</tr></tfoot></table>`:'';
+  const recap=`<div class="recap"><h2>Récapitulatif de la période</h2><table><tbody>${R.map(([k,v,c])=>`<tr${c?` class="${c}"`:''}><td class="lab">${esc(k)}</td>${v}</tr>`).join('')}</tbody></table>${gros(T)}</div>`;
+  return head+liste+`<h2>Détail des bons</h2>`+bons+recap+REGLE;
 }
 function bonHTML(){
   const c=read(),r=calculer(c);
-  const L=[[r.type==='moka'?`Montant moka (${fmt(num(c.poids))} kg × ${fmt(num(c.prix))} MRO)`:'Montant du bon',r.montant]];
-  if(r.type==='cong')L.push(['Retenue congélation 20 %',r.retenue,1]);
-  [['Transport production',c.transport],['Gendarmerie',c.gendarmerie],['Garde-côte',c.gardecote],['Carburant',c.carburant],...(c.extras||[]).map(e=>[e.label||'Autre frais',e.montant])].forEach(([k,v])=>{if(num(v))L.push([k,num(v),1])});
-  L.push(['Total des frais',r.frais,1],['Reste à partager',r.reste],['Part du filet (1/3)',r.filet],['Part de l’équipe (2/3)',r.equipe],
-    [`Valeur d'une part (${r.pecheurs} pêcheurs + ${r.machines} machines${r.fixes?' + '+r.fixes+' fixes':''} = ${r.parts} parts)`,r.part],[`Total pêcheurs (${r.pecheurs})`,r.totPecheurs],[`Total machines (${r.machines})`,r.totMachines]);
-  if(r.fixes)L.push([`Parts fixes (${r.fixes})`,r.totFixes]);
-  return `<h1>Bon de partage, pirogue Dialla</h1><p class="meta">Date : ${esc(dfr(c.date))}${c.bon?' · bon n° '+esc(c.bon):''} · ${r.type==='moka'?'Poisson moka':'Congélation'}${c.espece?' · '+esc(c.espece):''} · ${edite()} · montants en MRO</p>
-  <table class="det"><tbody>${L.map(([k,v,ded])=>`<tr><td class="l">${esc(k)}</td>${ded?`<td>− ${fmt(v)}</td>`:M(v)}</tr>`).join('')}</tbody></table>`;
+  return entete('Bon de partage · Pirogue Dialla',[['Date du bon',esc(dfr(c.date))],['N° bon',esc(c.bon||'')],['Type',typeNom(r.type)+(c.espece?' · '+esc(c.espece):'')],['Édité le',edite()],['Monnaie','MRO (ouguiya)']])+'<h2>Détail du bon</h2>'+blocBon(c)+gros({p:r.totPecheurs,filet:r.filet,m:r.totMachines})+REGLE;
 }
 const framed=window.self!==window.top;
 function imprimer(html,note){
