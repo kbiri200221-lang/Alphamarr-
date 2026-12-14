@@ -1,0 +1,315 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Partage des captures Dialla</title>
+<meta name="claude:search" content="Petite calculatrice hors ligne pour partager chaque capture de la pirogue Dialla entre le filet, les pêcheurs et les machines. On choisit congélation ou poisson frais (moka), on saisit le montant ou le poids et le prix, puis les frais, et la page montre la part de chacun. Les captures sont gardées dans un historique avec totaux et export.">
+<meta name="theme-color" content="#13242e">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Overpass:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#fbfbf2,#0d1c24);--sea:light-dark(#bfe3ee,#123544);--ink:light-dark(#13242e,#e8f1f3);
+--mute:light-dark(#4d5f68,#9fb4bc);--line:light-dark(#d9dccb,#24404d);--card:light-dark(#ffffff,#132a35);
+--brown:light-dark(#a8551b,#e39a5f);--mag:light-dark(#d6127e,#ff5fb0);--net:light-dark(#a8551b,#e39a5f);
+--crew:light-dark(#1f6f8b,#62c0dd);--mach:light-dark(#13242e,#c7d7dc);--red:light-dark(#c62828,#ff6b6b)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Overpass,system-ui,sans-serif;overflow-x:clip}
+header{background:var(--sea);padding:20px 16px 56px;position:relative}
+header h1{font-weight:800;font-size:clamp(30px,6vw,46px);line-height:1.05;margin:0 auto;max-width:1240px}
+header p{margin:6px auto 0;max-width:1240px;color:var(--mute)}
+header svg{position:absolute;left:0;right:0;bottom:-1px;width:100%;height:40px}
+main{max-width:1240px;margin:-28px auto 0;padding:0 16px 40px;position:relative}
+.grid{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,.9fr);gap:16px;align-items:start}
+@media(max-width:820px){.grid{grid-template-columns:minmax(0,1fr)}}
+section{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px}
+h2{font-size:20px;font-weight:800;margin:0 0 10px;line-height:1.2}
+h3{font-size:15px;font-weight:600;margin:16px 0 6px;color:var(--brown)}
+label{display:block;font-size:14px;color:var(--mute)}
+input,select{width:100%;font:inherit;font-size:16px;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:10px 12px;min-height:44px;margin-top:3px}
+input:focus-visible,button:focus-visible,select:focus-visible{outline:3px solid var(--mag);outline-offset:1px}
+.row{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px}
+.seg{display:grid;grid-template-columns:1fr 1fr;border:1px solid var(--line);border-radius:12px;overflow:hidden}
+.seg input{position:absolute;opacity:0;pointer-events:none}
+.seg label{margin:0;text-align:center;padding:11px 8px;font-weight:600;font-size:16px;color:var(--ink);cursor:pointer;min-height:44px}
+.seg input:checked+label{background:var(--ink);color:var(--bg)}
+.seg input:focus-visible+label{outline:3px solid var(--mag);outline-offset:-3px}
+.calc{font-size:16px;font-weight:600;color:var(--ink);background:var(--sea);border-radius:10px;padding:10px 12px;margin-top:10px}
+input[readonly]{background:var(--sea);border-color:transparent;font-weight:800}
+#typenote{font-weight:600;color:var(--brown);font-size:14px}
+.extra{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr) 44px;gap:8px;margin-top:8px;align-items:end}
+button{font:inherit;font-weight:600;min-height:44px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);padding:8px 14px;cursor:pointer}
+button.main{background:var(--mag);border-color:var(--mag);color:#fff}
+.x{padding:0;width:44px}
+.btns{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+.res{position:sticky;top:12px}
+.big{font-size:clamp(34px,7vw,48px);font-weight:800;line-height:1.05;margin:2px 0 2px}
+.lines{margin-top:12px}
+.lines div{display:flex;justify-content:space-between;gap:10px;padding:7px 0;border-top:1px solid var(--line)}
+.lines div b{white-space:nowrap}
+.lines .neg{color:var(--mute)}
+.lines .key{font-weight:800}
+.bar{display:flex;height:22px;border-radius:6px;overflow:hidden;margin-top:12px;background:var(--line)}
+.bar span{display:block;height:100%}
+.leg{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:13px;color:var(--mute);margin-top:6px}
+.leg i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:5px;vertical-align:baseline}
+.warn{color:var(--mag);font-weight:600;margin-top:8px}
+.note{font-size:13px;color:var(--mute);margin-top:8px}
+#hist{margin-top:16px}
+.filters{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
+.tot{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px;margin:14px 0}
+.tot div{border-left:4px solid var(--line);padding:2px 10px}
+.tot b{display:block;font-size:22px;font-weight:800;line-height:1.2}
+.tot span{font-size:13px;color:var(--mute)}
+.red,.tot b.red,.lines b.red{color:var(--red)}
+.fish{background:var(--sea);border-radius:12px;padding:14px 16px;margin-top:14px}
+.fish .big{margin:2px 0}
+.fish p{margin:0;font-size:14px;color:var(--mute)}
+.item{border-top:1px solid var(--line);padding:10px 0;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 12px;align-items:center}
+.item p{margin:0}
+.item small{color:var(--mute);font-size:13px}
+.acts{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}
+.empty{color:var(--mute)}
+#msg{min-height:1.4em;font-size:14px;color:var(--brown);margin-top:8px}
+textarea{width:100%;min-height:90px;font:13px/1.4 ui-monospace,monospace;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:8px;margin-top:8px}
+@media(prefers-reduced-motion:no-preference){.bar span{transition:width .25s}}
+</style>
+</head>
+<body>
+<header>
+<h1>Partage des captures Dialla</h1>
+<p>Pirogue Dialla : filet, pêcheurs et machines, capture par capture. Montants en MRO.</p>
+<svg viewBox="0 0 1200 40" preserveAspectRatio="none" aria-hidden="true"><path d="M0 22 Q150 2 300 22 T600 22 T900 22 T1200 22 V40 H0Z" fill="var(--bg)"/></svg>
+</header>
+<main>
+<div class="grid">
+<section id="form">
+<h2 id="ftitle">Nouvelle capture</h2>
+<div class="row">
+<label>Date<input id="date" type="date"></label>
+<label>N° du bon<input id="bon" autocomplete="off"></label>
+<label>Espèce<input id="espece" autocomplete="off"></label>
+</div>
+
+<h3>Type de produit</h3>
+<div class="seg" role="radiogroup" aria-label="Type de produit">
+<input type="radio" name="type" id="t-cong" value="cong" checked><label for="t-cong">Congélation</label>
+<input type="radio" name="type" id="t-moka" value="moka"><label for="t-moka">Poisson moka</label>
+</div>
+<div id="f-cong" class="row" style="margin-top:10px">
+<label>Montant total du bon (MRO)<input id="montant" inputmode="decimal" autocomplete="off"></label>
+<label>Retenue 20 % (automatique)<input id="retShow" readonly tabindex="-1" value="0"></label>
+</div>
+<div id="f-moka" class="row" style="margin-top:10px" hidden>
+<label>Poids total du bon (kg)<input id="poids" inputmode="decimal" autocomplete="off"></label>
+<label>Prix (MRO par kg)<input id="prix" inputmode="decimal" autocomplete="off"></label>
+</div>
+<div class="calc" id="calcline"></div>
+<p class="note" id="typenote"></p>
+
+<h3>Frais</h3>
+<div class="row">
+<label>Transport production<input id="transport" inputmode="decimal" autocomplete="off"></label>
+<label>Gendarmerie<input id="gendarmerie" inputmode="decimal" autocomplete="off"></label>
+<label>Garde-côte<input id="gardecote" inputmode="decimal" autocomplete="off"></label>
+<label>Carburant<input id="carburant" inputmode="decimal" autocomplete="off"></label>
+</div>
+<div id="extras"></div>
+<div class="btns" style="margin-top:8px"><button type="button" id="addfee">+ Autre frais</button></div>
+
+<h3>Équipe</h3>
+<div class="row">
+<label>Nombre de pêcheurs<input id="pecheurs" inputmode="numeric" autocomplete="off"></label>
+<label>Nombre de machines<input id="machines" inputmode="numeric" autocomplete="off"></label>
+<label>Parts fixes (pirogue)<input id="fixes" inputmode="numeric" value="0" autocomplete="off"></label>
+</div>
+<p class="note">Parts fixes : laissez 0 si seules les parts des pêcheurs et des machines comptent.</p>
+
+<div class="btns">
+<button type="button" class="main" id="save">Enregistrer</button>
+<button type="button" id="reset">Nouvelle capture</button>
+</div>
+<div id="msg" role="status"></div>
+</section>
+
+<section class="res" aria-live="polite">
+<h2>Résultat</h2>
+<div class="note" style="margin:0">Valeur d'une part</div>
+<div class="big" id="r-part">0</div>
+<div class="bar" id="bar"></div>
+<div class="leg"><span><i style="background:var(--net)"></i>Filet</span><span><i style="background:var(--crew)"></i>Pêcheurs</span><span><i style="background:var(--mach)"></i>Machines</span><span id="leg-fix" hidden><i style="background:var(--mag)"></i>Parts fixes</span></div>
+<div class="lines" id="lines"></div>
+<div class="warn" id="warn"></div>
+</section>
+</div>
+
+<section id="hist">
+<h2>Historique</h2>
+<div class="filters">
+<label>Du<input id="fd" type="date"></label>
+<label>Au<input id="fa" type="date"></label>
+</div>
+<div class="fish" aria-live="polite"><p>Argent total des pêcheurs</p><div class="big" id="fishTot">0</div><p id="fishSub"></p></div>
+<div class="tot" id="tot"></div>
+<p class="note" style="margin-top:0">Les totaux comptent tous les bons enregistrés entre les deux dates choisies (tous les bons si les dates sont vides).</p>
+<div id="list"></div>
+<div class="btns">
+<button type="button" id="csv">Exporter (Excel CSV)</button>
+<button type="button" id="copy">Copier le tableau</button>
+<button type="button" id="backup">Sauvegarde</button>
+<button type="button" id="restoreBtn">Restaurer</button><input type="file" id="restore" accept="application/json,.json" hidden aria-label="Fichier de sauvegarde">
+</div>
+<div id="hmsg" class="note" role="status"></div>
+<textarea id="out" hidden readonly aria-label="Données exportées"></textarea>
+</section>
+</main>
+
+<script id="calc">
+function num(v){if(v==null)return 0;const s=String(v).replace(/[\s  ]/g,'').replace(',','.');const n=parseFloat(s);return isFinite(n)?n:0}
+function calculer(c){
+  const type=c.type==='moka'?'moka':'cong';
+  let montant,retenue=0,pct=0;
+  if(type==='moka'){montant=num(c.poids)*num(c.prix)}
+  else{montant=num(c.montant);pct=20;retenue=montant*pct/100}
+  const net=montant-retenue;
+  const frais=num(c.transport)+num(c.gendarmerie)+num(c.gardecote)+num(c.carburant)+(c.extras||[]).reduce((s,e)=>s+num(e.montant),0);
+  const reste=net-frais;
+  const filet=reste/3, equipe=reste*2/3;
+  const p=Math.max(0,Math.floor(num(c.pecheurs))),m=Math.max(0,Math.floor(num(c.machines))),f=Math.max(0,Math.floor(num(c.fixes)));
+  const parts=p+m+f;
+  const part=parts>0?equipe/parts:0;
+  return{type,montant,pct,retenue,net,frais,reste,filet,equipe,pecheurs:p,machines:m,fixes:f,parts,part,totPecheurs:part*p,totMachines:part*m,totFixes:part*f};
+}
+</script>
+<script>
+{
+const $=id=>document.getElementById(id);
+const KEY='partage-captures-v1';
+const fmt=n=>Math.round(n).toLocaleString('fr-FR').replace(/ /g,' ');
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
+const fields=['date','bon','espece','montant','poids','prix','transport','gendarmerie','gardecote','carburant','pecheurs','machines','fixes'];
+let store=[],editId=null,delId=null;
+try{store=JSON.parse(localStorage.getItem(KEY)||'[]')}catch(e){store=[]}
+const persist=()=>{try{localStorage.setItem(KEY,JSON.stringify(store));return true}catch(e){return false}};
+
+function addExtra(label='',montant=''){
+  const d=document.createElement('div');d.className='extra';
+  d.innerHTML='<label>Libellé<input class="el" autocomplete="off"></label><label>Montant<input class="em" inputmode="decimal" autocomplete="off"></label><button type="button" class="x" aria-label="Retirer ce frais">✕</button>';
+  d.querySelector('.el').value=label;d.querySelector('.em').value=montant;
+  d.querySelector('button').onclick=()=>{d.remove();update()};
+  $('extras').append(d);
+}
+function read(){
+  const c={type:document.querySelector('input[name=type]:checked').value,pirogue:'Dialla'};
+  fields.forEach(f=>c[f]=$(f).value.trim());
+  c.extras=[...document.querySelectorAll('.extra')].map(d=>({label:d.querySelector('.el').value.trim(),montant:d.querySelector('.em').value.trim()})).filter(e=>e.label||e.montant);
+  return c;
+}
+function fill(c){
+  fields.forEach(f=>$(f).value=c[f]??'');
+  if(!$('fixes').value)$('fixes').value='0';
+  $(c.type==='moka'?'t-moka':'t-cong').checked=true;
+  $('extras').innerHTML='';(c.extras||[]).forEach(e=>addExtra(e.label,e.montant));
+  showType();update();
+}
+function showType(){const moka=$('t-moka').checked;$('f-moka').hidden=!moka;$('f-cong').hidden=moka;$('typenote').textContent=moka?'Poisson moka : pas de retenue de 20 %.':'Congélation : retenue de 20 % appliquée automatiquement.'}
+function update(){
+  const c=read(),r=calculer(c);
+  $('retShow').value='− '+fmt(r.retenue)+' MRO';
+  $('calcline').textContent=r.type==='moka'
+    ?`${fmt(num(c.poids))} kg × ${fmt(num(c.prix))} MRO = ${fmt(r.montant)} MRO`
+    :`${fmt(r.montant)} MRO − ${String(r.pct).replace('.',',')} % (${fmt(r.retenue)}) = ${fmt(r.net)} MRO`;
+  $('r-part').textContent=r.parts>0?fmt(r.part)+' MRO':'—';$('r-part').classList.toggle('red',r.parts>0&&r.part<0);
+  const L=[[r.type==='moka'?'Montant moka (poids × prix)':'Montant du bon',r.montant]];
+  if(r.type==='cong')L.push([`Retenue congélation ${String(r.pct).replace('.',',')} %`,-r.retenue,'neg']);
+  L.push(['Total des frais',-r.frais,'neg'],['Reste à partager',r.reste,'key'],['Part du filet (1/3)',r.filet],['Part de l’équipe (2/3)',r.equipe],
+    ['Nombre de parts',null,'',`${r.pecheurs} pêcheurs + ${r.machines} machines${r.fixes?` + ${r.fixes} fixes`:''} = ${r.parts}`],
+    [`Total pêcheurs (${r.pecheurs} parts)`,r.totPecheurs],[`Total machines (${r.machines} parts)`,r.totMachines]);
+  if(r.fixes)L.push([`Parts fixes (${r.fixes})`,r.totFixes]);
+  $('lines').innerHTML=L.map(([k,v,cl,t])=>`<div class="${cl||''}"><span>${esc(k)}</span><b class="${v<0&&cl!=='neg'?'red':''}">${t?esc(t):(v<0?'− ':'')+fmt(Math.abs(v))}</b></div>`).join('');
+  const pos=r.reste>0;
+  const seg=[[r.filet,'--net'],[r.totPecheurs,'--crew'],[r.totMachines,'--mach'],[r.totFixes,'--mag']];
+  $('bar').innerHTML=pos?seg.map(([v,col])=>`<span style="width:${(v/r.reste*100).toFixed(2)}%;background:var(${col})"></span>`).join(''):'';
+  $('leg-fix').hidden=!r.fixes;
+  $('warn').textContent=r.montant>0&&r.reste<=0?'Les frais dépassent le montant : il ne reste rien à partager.':(r.reste>0&&r.parts===0?'Saisissez le nombre de pêcheurs et de machines.':'');
+}
+function msg(t){$('msg').textContent=t;clearTimeout(msg.t);msg.t=setTimeout(()=>$('msg').textContent='',4000)}
+function reset(){editId=null;$('ftitle').textContent='Nouvelle capture';fill({date:today(),type:'cong',fixes:'0'})}
+$('save').onclick=()=>{
+  const c=read();
+  if(!calculer(c).montant){msg('Saisissez le montant ou le poids et le prix.');return}
+  if(editId){const i=store.findIndex(s=>s.id===editId);if(i>-1)store[i]={...store[i],...c,maj:Date.now()}}
+  else store.unshift({id:Date.now().toString(36)+Math.random().toString(36).slice(2,6),cree:Date.now(),...c});
+  const ok=persist();msg(ok?(editId?'Capture modifiée.':'Capture enregistrée.'):'Enregistrée pour cette session seulement : le stockage de ce navigateur n’est pas disponible.');
+  reset();renderHist();
+};
+$('reset').onclick=reset;
+$('addfee').onclick=()=>{addExtra();document.querySelector('.extra:last-child .el').focus()};
+document.querySelectorAll('input[name=type]').forEach(i=>i.onchange=()=>{showType();update()});
+$('form').addEventListener('input',update);
+
+function totaux(rows){return rows.reduce((t,s)=>{const r=calculer(s);t.n++;t.reste+=r.reste;t.filet+=r.filet;t.p+=r.totPecheurs;t.m+=r.totMachines;t.part+=r.part;return t},{n:0,reste:0,filet:0,p:0,m:0,part:0})}
+function filtered(){const a=$('fd').value,b=$('fa').value;return store.filter(s=>{const d=s.date||'';return(!a||d>=a)&&(!b||d<=b)})}
+function renderHist(){
+  const rows=filtered().sort((a,b)=>(b.date||'').localeCompare(a.date||''));
+  const T=totaux(rows);
+  $('fishTot').textContent=fmt(T.p)+' MRO';$('fishTot').classList.toggle('red',T.p<0);
+  $('fishSub').innerHTML=T.n?`Sur ${T.n} bon${T.n>1?'s':''}. Un pêcheur présent sur tous ces bons touche <b class="${T.part<0?'red':''}">${fmt(T.part)} MRO</b>.`:'Aucun bon pour cette période.';
+  $('tot').innerHTML=[['Bons',T.n,1],['Reste partagé',T.reste],['Filet',T.filet],['Machines',T.m]]
+    .map(([k,v,raw])=>`<div><b class="${!raw&&v<0?'red':''}">${raw?v:fmt(v)}</b><span>${k}${raw?'':' (MRO)'}</span></div>`).join('');
+  $('list').innerHTML=rows.length?rows.map(s=>{const r=calculer(s);
+    const d=(s.date||'').split('-').reverse().join('/');
+    return `<div class="item"><div><p><b>${esc(d)}</b> · ${r.type==='moka'?'Moka':'Congélation'}${s.espece?' · '+esc(s.espece):''}${s.bon?' · bon '+esc(s.bon):''}</p>
+    <small>Reste <span class="${r.reste<0?'red':''}">${fmt(r.reste)}</span> · pêcheurs <span class="${r.totPecheurs<0?'red':''}">${fmt(r.totPecheurs)}</span> · part <span class="${r.part<0?'red':''}">${r.parts?fmt(r.part):'—'}</span> (${r.parts} parts)</small></div>
+    <div class="acts">${delId===s.id?`<button type="button" data-yes="${s.id}">Oui, supprimer</button><button type="button" data-no="1">Non</button>`:`<button type="button" data-open="${s.id}">Ouvrir</button><button type="button" data-del="${s.id}">Supprimer</button>`}</div></div>`}).join('')
+    :'<p class="empty">Aucune capture enregistrée'+(store.length?' pour ce filtre.':' pour l’instant.')+'</p>';
+}
+$('list').onclick=e=>{
+  const b=e.target.closest('button');if(!b)return;
+  if(b.dataset.open){const s=store.find(x=>x.id===b.dataset.open);if(s){editId=s.id;fill(s);$('ftitle').textContent='Modifier la capture';$('form').scrollIntoView({behavior:'smooth'})}}
+  else if(b.dataset.del){delId=b.dataset.del;renderHist()}
+  else if(b.dataset.yes){store=store.filter(x=>x.id!==b.dataset.yes);if(editId===b.dataset.yes)reset();delId=null;persist();renderHist()}
+  else if(b.dataset.no){delId=null;renderHist()}
+};
+$('fd').oninput=renderHist;$('fa').oninput=renderHist;
+
+function csv(){
+  const H=['Date','N° bon','Espèce','Type','Poids (kg)','Prix (MRO/kg)','Montant bon','Retenue %','Retenue','Net','Transport','Gendarmerie','Garde-côte','Carburant','Autres frais','Total frais','Reste','Filet (1/3)','Équipe (2/3)','Pêcheurs','Machines','Parts fixes','Nombre de parts','Valeur d\'une part','Total pêcheurs','Total machines'];
+  const q=v=>{const s=String(v??'');return /[;"\n]/.test(s)?'"'+s.replace(/"/g,'""')+'"':s};
+  const n=v=>String(Math.round(v));
+  const sel=filtered().sort((a,b)=>(a.date||'').localeCompare(b.date||''));const T=totaux(sel);
+  const rows=sel.map(s=>{const r=calculer(s);
+    return[s.date,s.bon,s.espece,r.type==='moka'?'Moka':'Congélation',r.type==='moka'?num(s.poids):'',r.type==='moka'?num(s.prix):'',n(r.montant),r.type==='cong'?r.pct:'',n(r.retenue),n(r.net),
+      n(num(s.transport)),n(num(s.gendarmerie)),n(num(s.gardecote)),n(num(s.carburant)),(s.extras||[]).map(e=>`${e.label}: ${n(num(e.montant))}`).join(' / '),n(r.frais),n(r.reste),n(r.filet),n(r.equipe),r.pecheurs,r.machines,r.fixes,r.parts,n(r.part),n(r.totPecheurs),n(r.totMachines)]});
+  rows.push(['TOTAL','','','','','','','','','','','','','','','',n(T.reste),n(T.filet),'','','','','',n(T.part),n(T.p),n(T.m)]);
+  return[H,...rows].map(r=>r.map(q).join(';')).join('\r\n');
+}
+function download(name,text,type){
+  try{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([text],{type}));a.download=name;document.body.append(a);a.click();a.remove();return true}catch(e){return false}
+}
+function showOut(text,note){$('out').hidden=false;$('out').value=text;$('hmsg').textContent=note}
+$('csv').onclick=()=>{const t=csv();download('partage-dialla-'+today()+'.csv','﻿'+t,'text/csv');showOut(t,'Si aucun fichier ne s’est téléchargé, copiez le texte ci-dessous et collez-le dans Excel.')};
+$('copy').onclick=()=>{const t=csv().replace(/;/g,'\t');const fail=()=>showOut(t,'Copie refusée par le navigateur : sélectionnez le texte ci-dessous.');if(!navigator.clipboard){fail();return}navigator.clipboard.writeText(t).then(()=>$('hmsg').textContent='Tableau copié : collez-le dans Excel ou WhatsApp.',fail)};
+$('backup').onclick=()=>{const t=JSON.stringify(store);download('sauvegarde-partage-dialla-'+today()+'.json',t,'application/json');showOut(t,'Sauvegarde : gardez ce fichier (ou ce texte) pour restaurer l’historique sur un autre appareil.')};
+$('restoreBtn').onclick=()=>$('restore').click();
+$('restore').onchange=async e=>{
+  const f=e.target.files[0];if(!f)return;
+  try{const data=JSON.parse(await f.text());if(!Array.isArray(data))throw 0;
+    const ids=new Set(store.map(s=>s.id));let k=0;data.forEach(s=>{if(s&&s.id&&!ids.has(s.id)){store.push(s);k++}});
+    persist();renderHist();$('hmsg').textContent=k+' capture(s) ajoutée(s).';
+  }catch(err){$('hmsg').textContent='Ce fichier n’est pas une sauvegarde valide.'}
+  e.target.value='';
+};
+
+reset();renderHist();
+if('serviceWorker' in navigator&&location.protocol==='https:'){try{navigator.serviceWorker.register('sw.js').catch(()=>{})}catch(e){}}
+}
+</script>
+</body>
+</html>
