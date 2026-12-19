@@ -1927,14 +1927,36 @@ function repPdf(){
   ouvrirPDF(html);
 }
 // Sauvegarde Drive : envoie le JSON vers l'URL Apps Script (configuree une seule fois)
-function repSauvegardeDrive(){
+function driveUrl(){
   var url=localStorage.getItem('am-drive-url')||'';
-  if(!url){url=prompt("Collez l'URL de déploiement Apps Script :")||'';
-    if(!url) return; localStorage.setItem('am-drive-url',url);}
-  var payload={exporte:new Date().toISOString(),jours:repDays,avances:repAv,pirogues:pirs};
-  fetch(url,{method:'POST',headers:{'Content-Type':'text/plain'},body:JSON.stringify(payload)})
+  if(!url){url=(prompt("Collez l'URL de déploiement Apps Script :")||'').trim();
+    if(!url) return ''; localStorage.setItem('am-drive-url',url);}
+  return url;
+}
+function donneesDrive(type){
+  return {type:type,exporte:new Date().toISOString(),jours:repDays,avances:repAv,pirogues:pirs,
+    pirs:pirs,txs:txs,avs:avs,caisse:caisse,dettes:dettes};
+}
+function repSauvegardeDrive(){
+  var url=driveUrl(); if(!url) return;
+  fetch(url,{method:'POST',headers:{'Content-Type':'text/plain'},body:JSON.stringify(donneesDrive('sauvegarde'))})
     .then(function(){toast('☁️ Sauvegarde envoyée sur Drive');})
     .catch(function(){toast('Échec de la sauvegarde Drive','err');});
+}
+// Affichage TV : envoie les chiffres puis donne le lien a ouvrir sur la TV
+function envoyerTV(){
+  var url=driveUrl(); if(!url) return;
+  var base=location.protocol.indexOf('http')===0?location.href.replace(/[^\/]*([?#].*)?$/,''):'';
+  var lien=base?base+'tv.html?src='+encodeURIComponent(url):'';
+  ouvrirModal('<h3>📺 Affichage TV</h3><div id="tv-et" style="font-size:13px;color:#94a3b8;margin:8px 0">Envoi des chiffres…</div>'+
+    (lien?'<label>Lien à ouvrir une fois dans le navigateur de la TV</label><textarea class="inp" id="tv-lien" rows="3" readonly style="font-size:11px">'+escH(lien)+'</textarea>'+
+    '<button class="btn bbl" onclick="var t=gel(\'tv-lien\');t.select();try{navigator.clipboard.writeText(t.value);}catch(e){document.execCommand(\'copy\');}toast(\'Lien copié\')">📋 Copier le lien</button>'
+    :'<div style="font-size:12px;color:#94a3b8">Sur la TV, ouvrez la page tv.html du site Alphamarr et collez l\'URL Apps Script.</div>')+
+    '<div style="font-size:11px;color:#4a7a9b;margin-top:10px">La TV se met à jour toute seule toutes les 2 minutes. Appuyez sur « 📺 TV » après chaque saisie pour lui envoyer les nouveaux chiffres.</div>'+
+    '<button class="btn brd" onclick="fermerModal()">Fermer</button>');
+  fetch(url,{method:'POST',headers:{'Content-Type':'text/plain'},body:JSON.stringify(donneesDrive('tv'))})
+    .then(function(){var e=gel('tv-et');if(e){e.textContent='✅ Chiffres envoyés à la TV';e.style.color='#10b981';}})
+    .catch(function(){var e=gel('tv-et');if(e){e.textContent='❌ Échec de l\'envoi (pas de connexion ?)';e.style.color='#ef4444';}});
 }
 
 // MODAL & TOAST
@@ -2221,8 +2243,8 @@ function dtRappel(id){
 
 // ---------- MENU PLUS ----------
 function ouvrirPlus(){
-  var it=[['bons','📄','Bons'],['archives','📋','Archives'],['quinzaine','🗓️','Quinzaine'],['repartition','🧾','Répartition'],['pirogues','🚤','Pirogues'],['sauvegarde','💾','Sauvegarde']];
-  var h='<h3>Plus</h3><div class="plus-g">'+it.map(function(x){return '<button onclick="fermerModal();'+(x[0]==='sauvegarde'?'exportData()':'aller(\''+x[0]+'\')')+'"><em>'+x[1]+'</em>'+x[2]+'</button>';}).join('')+'</div>';
+  var it=[['bons','📄','Bons'],['archives','📋','Archives'],['quinzaine','🗓️','Quinzaine'],['repartition','🧾','Répartition'],['pirogues','🚤','Pirogues'],['sauvegarde','💾','Sauvegarde'],['tv','📺','TV']];
+  var h='<h3>Plus</h3><div class="plus-g">'+it.map(function(x){return '<button onclick="fermerModal();'+(x[0]==='sauvegarde'?'exportData()':x[0]==='tv'?'envoyerTV()':'aller(\''+x[0]+'\')')+'"><em>'+x[1]+'</em>'+x[2]+'</button>';}).join('')+'</div>';
   h+='<div style="font-size:11px;color:#4a7a9b;margin-top:12px;text-align:center">Sauvegarde : télécharge un fichier avec toutes vos données. Faites-le chaque semaine.</div>';
   ouvrirModal(h);
 }

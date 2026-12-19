@@ -1,0 +1,271 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1"/>
+<title>Alphamarr — Affichage TV</title>
+<link rel="icon" href="favicon.png"/>
+<meta name="theme-color" content="#0a1628"/>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;overflow:hidden}
+body{background:linear-gradient(180deg,#0a1628 0%,#0d2137 100%);color:#fff;font-family:Arial,Helvetica,sans-serif;font-size:1.6vw;cursor:none}
+body.souris{cursor:default}
+.ecran{display:flex;flex-direction:column;height:100vh;padding:2.2vw 3vw 1.6vw}
+header{display:flex;align-items:center;justify-content:space-between;padding-bottom:1.4vw;border-bottom:.15vw solid #1a3a5c}
+.logo{font-size:2.2vw;font-weight:800;letter-spacing:.35vw;color:#06b6d4}
+.logo small{display:block;font-size:1vw;letter-spacing:.15vw;color:#4a7a9b;font-weight:700;margin-top:.2vw}
+.heure{text-align:right}
+.heure b{display:block;font-size:3vw;font-variant-numeric:tabular-nums}
+.heure span{font-size:1.1vw;color:#94a3b8}
+main{flex:1;position:relative;margin-top:1.6vw}
+.slide{position:absolute;inset:0;opacity:0;transition:opacity .8s;display:flex;flex-direction:column}
+.slide.on{opacity:1}
+.titre{font-size:1.3vw;font-weight:700;text-transform:uppercase;letter-spacing:.3vw;color:#06b6d4;margin-bottom:1.4vw}
+.titre em{font-style:normal;color:#94a3b8;letter-spacing:.1vw;text-transform:none;font-weight:400;margin-left:1vw}
+.grille{display:grid;gap:1.6vw;flex:1}
+.g2{grid-template-columns:1fr 1fr}
+.carte{background:rgba(13,33,55,.85);border:.12vw solid #1a3a5c;border-radius:1.2vw;padding:1.8vw 2vw;display:flex;flex-direction:column;min-height:0;overflow:hidden}
+.lab{font-size:1.1vw;color:#94a3b8;text-transform:uppercase;letter-spacing:.15vw;font-weight:700}
+.gros{font-size:7.5vw;font-weight:800;font-variant-numeric:tabular-nums;line-height:1.05;margin:.6vw 0;color:#10b981}
+.moyen{font-size:3.6vw;font-weight:800;font-variant-numeric:tabular-nums;margin-top:.5vw}
+.unit{font-size:.4em;color:#94a3b8;font-weight:700;margin-left:.6vw}
+.neg{color:#ef4444}.pos{color:#10b981}.cyan{color:#06b6d4}.or{color:#f59e0b}
+.sous{font-size:1.2vw;color:#94a3b8}
+.duo{display:grid;grid-template-columns:1fr 1fr;gap:1.6vw;margin-top:1.6vw}
+.ligne{padding:.75vw 0;border-bottom:.08vw solid #1a3a5c}
+.ligne:last-child{border-bottom:none}
+.lh{display:flex;justify-content:space-between;align-items:baseline;font-size:1.55vw}
+.lh span:first-child{color:#cbd5e1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-right:1vw}
+.lh span:last-child{font-weight:800;font-variant-numeric:tabular-nums;white-space:nowrap}
+.barre{height:.7vw;background:#1a3a5c;border-radius:.4vw;margin-top:.5vw;overflow:hidden}
+.barre i{display:block;height:100%;border-radius:.4vw}
+.pir{display:grid;grid-template-columns:1fr auto auto auto;gap:.5vw 2.4vw;align-items:center;font-size:1.7vw}
+.pir .h{font-size:1vw;color:#4a7a9b;text-transform:uppercase;letter-spacing:.12vw;font-weight:700;text-align:right}
+.pir .h:first-child{text-align:left}
+.pir .n{font-weight:700;padding:.9vw 0;border-top:.08vw solid #1a3a5c}
+.pir .v{text-align:right;font-weight:800;font-variant-numeric:tabular-nums;padding:.9vw 0;border-top:.08vw solid #1a3a5c}
+.tag{display:inline-block;font-size:.9vw;padding:.2vw .7vw;border-radius:.5vw;background:rgba(239,68,68,.2);color:#ef4444;margin-left:.8vw;vertical-align:middle;font-weight:700}
+.vide{color:#4a7a9b;font-size:1.4vw;padding:1vw 0}
+footer{display:flex;justify-content:space-between;align-items:center;padding-top:1.2vw;font-size:1vw;color:#4a7a9b}
+.points{display:flex;gap:.7vw}
+.points i{width:.9vw;height:.9vw;border-radius:50%;background:#1a3a5c}
+.points i.on{background:#06b6d4}
+.etat.alerte{color:#f59e0b}
+/* Ecran de configuration */
+#config{position:fixed;inset:0;background:#0a1628;display:none;align-items:center;justify-content:center;padding:4vw}
+#config.on{display:flex}
+#config .boite{max-width:70vw;text-align:center}
+#config h1{font-size:3vw;color:#06b6d4;margin-bottom:1.5vw}
+#config p{font-size:1.5vw;color:#cbd5e1;line-height:1.5;margin-bottom:1.2vw}
+#config input{width:100%;font-size:1.6vw;padding:1vw;border-radius:.8vw;border:.15vw solid #06b6d4;background:#1a3a5c;color:#fff;margin:1vw 0}
+#config button{font-size:1.6vw;padding:1vw 3vw;border-radius:.8vw;border:none;background:#06b6d4;color:#0a1628;font-weight:800;cursor:pointer}
+#config button:focus,#config input:focus{outline:.3vw solid #f59e0b}
+</style>
+</head>
+<body>
+<div class="ecran">
+  <header>
+    <div class="logo">ALPHAMARR<small>GESTION DES PIROGUES — NOUADHIBOU</small></div>
+    <div class="heure"><b id="h-heure">--:--</b><span id="h-date"></span></div>
+  </header>
+  <main id="slides"></main>
+  <footer>
+    <span class="etat" id="etat">Chargement…</span>
+    <div class="points" id="points"></div>
+    <span>◀ ▶ changer · OK pause</span>
+  </footer>
+</div>
+
+<div id="config">
+  <div class="boite">
+    <h1>📺 Affichage TV</h1>
+    <p>Aucune donnée sur cette TV. Sur le téléphone, ouvrez Alphamarr → <b>Plus</b> → <b>📺 TV</b> : l'app envoie les chiffres et affiche le lien à ouvrir ici.</p>
+    <p>Vous pouvez aussi coller ci-dessous l'URL de votre script Apps Script :</p>
+    <input id="cfg-url" type="url" placeholder="https://script.google.com/macros/s/…/exec"/>
+    <button onclick="cfgValider()">Valider</button>
+  </div>
+</div>
+
+<script>
+var DUREE=15000, RAFRAICHIR=120000;
+var D=null, majLe=null, source='', idx=0, pause=false, timer=null;
+
+function gel(i){return document.getElementById(i);}
+function fmt(n){return Math.round(n||0).toLocaleString('fr-FR');}
+function escH(x){return String(x==null?'':x).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
+function auj(){var d=new Date();return d.getFullYear()+'-'+('0'+(d.getMonth()+1)).slice(-2)+'-'+('0'+d.getDate()).slice(-2);}
+function dJ(d){return d?new Date(d+'T12:00:00').toLocaleDateString('fr-FR',{day:'2-digit',month:'2-digit'}):'';}
+
+// ---------- Donnees ----------
+function lireLS(k,def){try{return JSON.parse(localStorage.getItem(k)||'null')||def;}catch(e){return def;}}
+function normaliser(o){
+  return {pirs:o.pirs||o.pirogues||[],txs:o.txs||[],avs:o.avs||[],caisse:o.caisse||[],dettes:o.dettes||[],
+    exporte:o.exporte||o.exportDate||null};
+}
+function charger(){
+  var p=new URLSearchParams(location.search).get('src');
+  if(p){localStorage.setItem('am-tv-src',p);history.replaceState(null,'',location.pathname);}
+  source=localStorage.getItem('am-tv-src')||'';
+  if(source){
+    fetch(source+(source.indexOf('?')<0?'?':'&')+'t='+Date.now())
+      .then(function(r){return r.json();})
+      .then(function(o){
+        if(!o||o.vide){etat('Aucune donnée reçue : appuyez sur « 📺 TV » dans l\'app du téléphone.',true);return;}
+        D=normaliser(o); majLe=new Date(); afficher();
+      })
+      .catch(function(){etat('Pas de connexion — dernières données affichées'+(majLe?' ('+heure(majLe)+')':''),true);if(!D)gel('config').className='on';});
+    return;
+  }
+  // Meme appareil que l'app : lecture directe
+  if(localStorage.getItem('am-p')){
+    D={pirs:lireLS('am-p',[]),txs:lireLS('am-t',[]),avs:lireLS('am-a',[]),caisse:lireLS('am-caisse',[]),dettes:lireLS('am-dettes',[]),exporte:null};
+    majLe=new Date(); afficher(); return;
+  }
+  gel('config').className='on'; setTimeout(function(){gel('cfg-url').focus();},100);
+}
+function cfgValider(){
+  var u=gel('cfg-url').value.trim(); if(!/^https:\/\//.test(u))return;
+  localStorage.setItem('am-tv-src',u); gel('config').className=''; charger();
+}
+function heure(d){return d.toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'});}
+function etat(t,alerte){var e=gel('etat');e.textContent=t;e.className='etat'+(alerte?' alerte':'');}
+
+// ---------- Calculs (memes regles que l'app) ----------
+var DETTE_OUT='Remboursement de dette', DETTE_IN='Dette encaissée';
+function totaux(du,au){
+  var r={prod:0,fraisPir:0,avPir:0,csIn:0,csOut:0,parPir:{},catIn:{},catOut:{}};
+  function dans(d){return d&&d>=du&&d<=au;}
+  D.pirs.forEach(function(p){r.parPir[p.id]={nom:p.nom,rec:0,fr:0,sorties:0};});
+  D.txs.forEach(function(t){
+    if(!dans(t.date))return;
+    var pp=r.parPir[t.pirId]||(r.parPir[t.pirId]={nom:t.pirNom||'Pirogue',rec:0,fr:0,sorties:0});
+    r.prod+=Number(t.recette)||0; r.fraisPir+=Number(t.totalFrais)||0;
+    pp.rec+=Number(t.recette)||0; pp.fr+=Number(t.totalFrais)||0; pp.sorties++;
+  });
+  D.avs.forEach(function(a){
+    if(!dans(a.date))return;
+    var pp=r.parPir[a.pirId]||(r.parPir[a.pirId]={nom:a.pirNom||'Pirogue',rec:0,fr:0,sorties:0});
+    r.avPir+=Number(a.montant)||0; pp.fr+=Number(a.montant)||0;
+  });
+  D.caisse.forEach(function(c){
+    if(!dans(c.date)||c.cat===DETTE_IN||c.cat===DETTE_OUT)return;
+    var m=Number(c.montant)||0;
+    if(c.type==='entree'){r.csIn+=m;r.catIn[c.cat]=(r.catIn[c.cat]||0)+m;}
+    else{r.csOut+=m;r.catOut[c.cat]=(r.catOut[c.cat]||0)+m;}
+  });
+  r.ent=r.prod+r.csIn; r.chg=r.fraisPir+r.avPir+r.csOut; r.net=r.ent-r.chg;
+  return r;
+}
+function dtReste(d){
+  var p=(d.paiements||[]).reduce(function(s,x){return s+(Number(x.montant)||0);},0);
+  return Math.max(0,(Number(d.montant)||0)-p);
+}
+
+// ---------- Ecrans ----------
+function signe(n){return (n>0?'+':'')+fmt(n);}
+function barres(items,total,coul,max){
+  if(!items.length)return '<div class="vide">Rien sur cette période</div>';
+  return items.slice(0,max||6).map(function(it){
+    var pc=total>0?Math.max(2,Math.round(it[1]/total*100)):0;
+    return '<div class="ligne"><div class="lh"><span>'+escH(it[0])+'</span><span>'+fmt(it[1])+'</span></div><div class="barre"><i style="width:'+pc+'%;background:'+coul+'"></i></div></div>';
+  }).join('');
+}
+function trie(o){return Object.keys(o).map(function(k){return [k,o[k]];}).sort(function(a,b){return b[1]-a[1];});}
+
+function ecrans(){
+  var j=auj(), m=j.slice(0,7), mois=totaux(m+'-01',m+'-31'), jour=totaux(j,j);
+  var nomMois=new Date(j+'T12:00:00').toLocaleDateString('fr-FR',{month:'long',year:'numeric'});
+  var S=[];
+
+  // 1. Benefice
+  S.push('<div class="titre">Bénéfice du mois<em>'+nomMois+'</em></div>'+
+    '<div class="grille g2"><div class="carte"><div class="lab">Bénéfice net</div>'+
+    '<div class="gros '+(mois.net<0?'neg':'pos')+'">'+signe(mois.net)+'<span class="unit">MRO</span></div>'+
+    '<div class="duo"><div><div class="lab">Entrées</div><div class="moyen cyan">'+fmt(mois.ent)+'</div></div>'+
+    '<div><div class="lab">Charges</div><div class="moyen neg">'+fmt(mois.chg)+'</div></div></div></div>'+
+    '<div class="carte"><div class="lab">Aujourd\'hui</div>'+
+    '<div class="moyen '+(jour.net<0?'neg':'pos')+'" style="font-size:5vw">'+signe(jour.net)+'<span class="unit">MRO</span></div>'+
+    '<div class="duo"><div><div class="lab">Production</div><div class="moyen cyan" style="font-size:2.6vw">'+fmt(jour.prod)+'</div></div>'+
+    '<div><div class="lab">Dépenses</div><div class="moyen neg" style="font-size:2.6vw">'+fmt(jour.chg)+'</div></div></div></div></div>');
+
+  // 2. Pirogues
+  var lp=Object.keys(mois.parPir).map(function(k){return mois.parPir[k];});
+  var h='<div class="pir"><div class="h">Pirogue</div><div class="h">Sorties</div><div class="h">Production</div><div class="h">Frais + avances</div>';
+  lp.forEach(function(p){
+    h+='<div class="n">🚤 '+escH(p.nom)+'</div><div class="v">'+p.sorties+'</div><div class="v cyan">'+fmt(p.rec)+'</div><div class="v neg">'+fmt(p.fr)+'</div>';
+  });
+  h+='</div>';
+  S.push('<div class="titre">Pirogues<em>'+nomMois+' — en MRO</em></div><div class="carte" style="flex:1">'+(lp.length?h:'<div class="vide">Aucune pirogue</div>')+'</div>');
+
+  // 3. Depenses / entrees
+  var dep=trie(mois.catOut);
+  if(mois.avPir>0)dep.push(['💰 Avances au personnel',mois.avPir]);
+  if(mois.fraisPir>0)dep.push(['🚤 Frais des pirogues',mois.fraisPir]);
+  dep.sort(function(a,b){return b[1]-a[1];});
+  var src=[];
+  lp.forEach(function(p){if(p.rec>0)src.push(['🚤 '+p.nom,p.rec]);});
+  src=src.concat(trie(mois.catIn)).sort(function(a,b){return b[1]-a[1];});
+  S.push('<div class="titre">Où va l\'argent<em>'+nomMois+' — en MRO</em></div><div class="grille g2">'+
+    '<div class="carte"><div class="lab">Dépenses · '+fmt(mois.chg)+'</div>'+barres(dep,mois.chg,'#ef4444')+'</div>'+
+    '<div class="carte"><div class="lab">Entrées · '+fmt(mois.ent)+'</div>'+barres(src,mois.ent,'#06b6d4')+'</div></div>');
+
+  // 4. Dettes
+  var jd=0,od=0,ech=[];
+  D.dettes.forEach(function(d){
+    var r=dtReste(d); if(r<=0)return;
+    if(d.sens==='je_dois')jd+=r; else od+=r;
+    ech.push(d);
+  });
+  ech.sort(function(a,b){return (a.echeance||'9999')<(b.echeance||'9999')?-1:1;});
+  var le=ech.slice(0,6).map(function(d){
+    var ret=d.echeance&&d.echeance<j, dois=d.sens==='je_dois';
+    return '<div class="ligne"><div class="lh"><span>'+(dois?'Je dois à ':'')+escH(d.nom)+(dois?'':' me doit')+(d.echeance?' — '+dJ(d.echeance):'')+(ret?'<span class="tag">en retard</span>':'')+'</span><span class="'+(dois?'neg':'pos')+'">'+fmt(dtReste(d))+'</span></div></div>';
+  }).join('');
+  S.push('<div class="titre">Dettes et créances<em>en MRO</em></div><div class="grille g2">'+
+    '<div class="carte"><div class="lab">Je dois</div><div class="gros neg" style="font-size:5.5vw">'+fmt(jd)+'</div>'+
+    '<div class="lab" style="margin-top:1.4vw">On me doit</div><div class="gros pos" style="font-size:5.5vw">'+fmt(od)+'</div></div>'+
+    '<div class="carte"><div class="lab">Prochaines échéances</div>'+(le||'<div class="vide">Aucune dette en cours 👍</div>')+'</div></div>');
+  return S;
+}
+
+function afficher(){
+  var S=ecrans();
+  if(idx>=S.length)idx=0;
+  gel('slides').innerHTML=S.map(function(s,i){return '<section class="slide'+(i===idx?' on':'')+'">'+s+'</section>';}).join('');
+  gel('points').innerHTML=S.map(function(_,i){return '<i class="'+(i===idx?'on':'')+'"></i>';}).join('');
+  var t=source?'Données du téléphone reçues à '+heure(majLe)+(D.exporte?' (envoyées le '+new Date(D.exporte).toLocaleString('fr-FR',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'})+')':''):'Données de cet appareil · '+heure(majLe);
+  etat(pause?'⏸ Pause — '+t:t,false);
+}
+function aller(n){
+  var s=document.querySelectorAll('.slide'),p=document.querySelectorAll('.points i'); if(!s.length)return;
+  idx=(n+s.length)%s.length;
+  for(var i=0;i<s.length;i++){s[i].className='slide'+(i===idx?' on':'');p[i].className=i===idx?'on':'';}
+  relancer();
+}
+function relancer(){clearInterval(timer);if(!pause)timer=setInterval(function(){aller(idx+1);},DUREE);}
+
+// Telecommande / clavier
+document.addEventListener('keydown',function(e){
+  if(gel('config').className==='on')return;
+  if(e.key==='ArrowRight'||e.key==='ArrowDown'){aller(idx+1);e.preventDefault();}
+  else if(e.key==='ArrowLeft'||e.key==='ArrowUp'){aller(idx-1);e.preventDefault();}
+  else if(e.key==='Enter'||e.key===' '){pause=!pause;relancer();if(D)afficher();e.preventDefault();}
+  else if(e.key==='r'||e.key==='R'){charger();}
+});
+var tSouris;
+document.addEventListener('mousemove',function(){document.body.className='souris';clearTimeout(tSouris);tSouris=setTimeout(function(){document.body.className='';},3000);});
+
+function horloge(){
+  var d=new Date();
+  gel('h-heure').textContent=heure(d);
+  gel('h-date').textContent=d.toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long',year:'numeric'});
+}
+horloge(); setInterval(horloge,10000);
+charger(); relancer();
+setInterval(charger,RAFRAICHIR);
+// Garder l'ecran allume si possible
+if(navigator.wakeLock){navigator.wakeLock.request('screen').catch(function(){});}
+</script>
+</body>
+</html>

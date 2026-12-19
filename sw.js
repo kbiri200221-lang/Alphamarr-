@@ -1,5 +1,5 @@
-const CACHE_NAME = 'alphamarr-v5';
-const URLS_TO_CACHE = ['./', './index.html', './manifest.json', './favicon.png', './icon-192.png', './icon-512.png', './apple-touch-icon-180.png'];
+const CACHE_NAME = 'alphamarr-v6';
+const URLS_TO_CACHE = ['./', './index.html', './manifest.json', './favicon.png', './icon-192.png', './icon-512.png', './apple-touch-icon-180.png', './tv.html'];
 
 self.addEventListener('install', (event) => {
   event.waitUntil(
