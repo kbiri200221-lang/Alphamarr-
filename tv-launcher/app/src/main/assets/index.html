@@ -1,0 +1,656 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Accueil TV</title>
+<style>
+  /* 1rem = 1 % de la largeur de l'écran : l'interface s'adapte à toutes les TV */
+  :root { --acc: #f2c879; --txt: #f5f3ee; --sub: rgba(245,243,238,.66); --glass: rgba(12,14,24,.55); --glass-b: rgba(255,255,255,.14); }
+  html { font-size: 1vw; }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { width: 100vw; height: 100vh; overflow: hidden; color: var(--txt); background: #05070f;
+    font-family: "Noto Sans Arabic", "Roboto", sans-serif; }
+  .scene, .scene svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+  .shade { position: absolute; inset: 0; pointer-events: none;
+    background: linear-gradient(180deg, rgba(0,0,0,.45) 0%, rgba(0,0,0,0) 26%, rgba(0,0,0,0) 52%, rgba(0,0,0,.72) 100%); }
+
+  #app { position: absolute; inset: 0; padding: 1.8rem 2.6rem 1.4rem; display: flex; flex-direction: column; }
+
+  /* ----- haut ----- */
+  .top { display: flex; justify-content: space-between; align-items: flex-start; gap: 1rem; }
+  .brand .ar { font-size: 1.35rem; font-weight: 700; }
+  .brand .fr { font-size: .85rem; color: var(--sub); direction: ltr; text-align: right; letter-spacing: .08rem; }
+  .widgets { display: flex; gap: .8rem; direction: ltr; }
+  .w { background: var(--glass); border: .1rem solid var(--glass-b); border-radius: 1.1rem; padding: .7rem 1.1rem; min-width: 9rem; }
+  .w .l { font-size: .75rem; color: var(--sub); }
+  .w .v { font-size: 1.25rem; font-weight: 700; margin-top: .15rem; white-space: nowrap; }
+  .w .s { font-size: .8rem; color: var(--acc); margin-top: .1rem; white-space: nowrap; }
+  .w.f { min-width: 0; display: flex; align-items: center; justify-content: center; padding: .7rem .9rem; }
+  .w svg { width: 1.5rem; height: 1.5rem; }
+  .w.off .v { color: #ffb4a8; }
+
+  /* ----- vues ----- */
+  #views { flex: 1; position: relative; margin: 1.2rem 0 1rem; min-height: 0; }
+  .view { position: absolute; inset: 0; display: none; flex-direction: column; }
+  .view.on { display: flex; }
+  .vt { font-size: 1.6rem; font-weight: 700; margin-bottom: 1rem; }
+  .vt span { font-size: 1rem; color: var(--sub); font-weight: 400; margin-right: .7rem; }
+
+  /* Accueil */
+  .hero { flex: 1; display: flex; justify-content: space-between; align-items: center; }
+  .clock .time { font-size: 7.5rem; font-weight: 300; line-height: 1; direction: ltr; display: inline-flex; align-items: baseline; gap: .6rem; text-shadow: 0 .3rem 2rem rgba(0,0,0,.5); }
+  .clock .time small { font-size: 1.8rem; color: var(--sub); }
+  .clock .date { font-size: 1.4rem; margin-top: .6rem; }
+  .clock .hijri { font-size: 1.2rem; color: var(--acc); margin-top: .25rem; }
+  .clock .fr { font-size: .95rem; color: var(--sub); margin-top: .25rem; direction: ltr; text-align: right; }
+  .prayer { width: 32rem; padding: 1.2rem 1.4rem; border-radius: 1.3rem; background: var(--glass); border: .1rem solid var(--glass-b); }
+  .prayer .lbl { font-size: .9rem; color: var(--sub); }
+  .prayer .next { font-size: 2.2rem; font-weight: 700; margin: .2rem 0; display: flex; justify-content: space-between; align-items: baseline; }
+  .prayer .next .t { direction: ltr; }
+  .prayer .cd { font-size: 1rem; color: var(--acc); }
+  .prayer .list { display: flex; margin-top: .8rem; padding: .7rem .6rem; border-radius: .9rem; background: rgba(0,0,0,.25); }
+  .prayer .p { flex: 1; text-align: center; }
+  .prayer .p .n { font-size: .9rem; color: var(--sub); }
+  .prayer .p .h { font-size: 1.15rem; font-weight: 700; margin-top: .15rem; direction: ltr; }
+  .prayer .p.on, .prayer .p.on .n { color: var(--acc); }
+
+  .row { display: flex; gap: 1rem; }
+  .sec { font-size: .95rem; color: var(--sub); margin: .4rem 0 .6rem; }
+  .app { width: 11.5rem; text-align: center; flex: none; }
+  .tile { height: 6.5rem; border-radius: 1rem; display: flex; align-items: center; justify-content: center; overflow: hidden;
+    background: rgba(16,18,30,.72); border: .1rem solid var(--glass-b); transition: transform .15s, box-shadow .15s; font-size: 2.2rem; font-weight: 700; }
+  .tile img.banner { width: 100%; height: 100%; object-fit: cover; }
+  .tile img.icon { width: 3.8rem; height: 3.8rem; object-fit: contain; }
+  .tile svg { width: 3rem; height: 3rem; }
+  .app .name { font-size: .9rem; margin-top: .45rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .cards { display: flex; gap: 1rem; margin-top: 1rem; }
+  .card { flex: 1; min-width: 0; padding: .9rem 1.2rem; border-radius: 1.1rem; background: var(--glass); border: .1rem solid var(--glass-b); transition: transform .15s, box-shadow .15s; }
+  .card .tt { font-size: 1.05rem; font-weight: 700; color: var(--acc); }
+  .card .ss { font-size: .95rem; margin-top: .25rem; line-height: 1.45; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+  .card .ss.fr { direction: ltr; text-align: right; color: var(--sub); font-size: .8rem; -webkit-line-clamp: 1; }
+
+  /* Grilles (applis, jeux) */
+  .grid { display: grid; grid-template-columns: repeat(6, 1fr); gap: 1.4rem 1.1rem; overflow-y: auto; padding: 1rem; flex: 1; align-content: start; }
+  .gapp { text-align: center; position: relative; }
+  .gapp .star { position: absolute; top: .3rem; left: .5rem; font-size: 1.3rem; color: var(--acc); text-shadow: 0 0 .4rem #000; z-index: 1; }
+  .gapp .name { font-size: .9rem; margin-top: .45rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .vhead { display: flex; justify-content: space-between; align-items: center; }
+  .btn { padding: .6rem 1.3rem; border-radius: 3rem; background: var(--glass); border: .1rem solid var(--glass-b); font-size: .95rem; transition: transform .15s, box-shadow .15s; white-space: nowrap; }
+  .btn.on { background: var(--acc); color: #17130a; font-weight: 700; }
+  .empty { color: var(--sub); font-size: 1.2rem; padding: 2rem 0; }
+
+  /* Football */
+  .chips { display: flex; gap: .7rem; margin-bottom: 1rem; flex-wrap: wrap; }
+  .matches { display: grid; grid-template-columns: 1fr 1fr; gap: .9rem; overflow-y: auto; flex: 1; align-content: start; padding: .3rem; }
+  .match { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: .8rem; padding: .9rem 1.2rem; border-radius: 1rem; background: var(--glass); border: .1rem solid var(--glass-b); transition: transform .15s, box-shadow .15s; }
+  .team { display: flex; align-items: center; gap: .7rem; font-size: 1.1rem; font-weight: 700; min-width: 0; }
+  .team span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .team.a { flex-direction: row-reverse; text-align: left; }
+  .team img { width: 2.4rem; height: 2.4rem; object-fit: contain; flex: none; }
+  .score { text-align: center; direction: ltr; }
+  .score b { font-size: 1.6rem; display: block; }
+  .score i { font-style: normal; font-size: .8rem; color: var(--sub); }
+  .score i.live { color: #ff5d5d; font-weight: 700; }
+
+  /* Ambiances */
+  .themes { display: grid; grid-template-columns: repeat(5, 1fr); gap: 1rem; }
+  .th { border-radius: 1rem; overflow: hidden; border: .15rem solid transparent; transition: transform .15s, box-shadow .15s; background: #000; }
+  .th .pv { height: 8rem; position: relative; }
+  .th .pv svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+  .th .nm { font-size: .95rem; padding: .5rem .7rem; background: rgba(0,0,0,.6); }
+  .th.sel { border-color: var(--acc); }
+  .opts { display: flex; align-items: center; gap: .8rem; margin-top: 1.4rem; flex-wrap: wrap; }
+  .opts .lab { font-size: 1rem; color: var(--sub); width: 14rem; }
+  .sw { width: 3rem; height: 3rem; border-radius: 50%; border: .2rem solid rgba(255,255,255,.3); transition: transform .15s, box-shadow .15s; }
+  .sw.sel { border-color: #fff; }
+
+  /* ----- dock ----- */
+  #dock { align-self: center; display: flex; gap: .4rem; padding: .5rem; border-radius: 2rem; background: rgba(245,243,238,.9); color: #1b1c24; }
+  .dk { display: flex; flex-direction: column; align-items: center; gap: .15rem; padding: .5rem 1.2rem; border-radius: 1.4rem; font-size: .8rem; font-weight: 700; transition: transform .15s, background .15s; }
+  .dk svg { width: 1.6rem; height: 1.6rem; }
+  .dk.cur { background: rgba(27,28,36,.12); }
+  .dk.f.focus { background: #1b1c24; color: var(--acc); transform: scale(1.08); }
+
+  /* ----- focus télécommande ----- */
+  .f { outline: none; }
+  .app.f.focus .tile, .gapp.f.focus .tile, .card.f.focus, .btn.f.focus, .w.f.focus, .match.f.focus, .th.f.focus, .sw.f.focus {
+    transform: scale(1.07); box-shadow: 0 0 0 .3rem var(--acc), 0 1rem 2rem rgba(0,0,0,.5); }
+  .card.f.focus, .match.f.focus { transform: scale(1.02); }
+
+  /* ----- message, veille, toast, adhan ----- */
+  .overlay { position: absolute; inset: 0; background: rgba(5,7,15,.92); display: none; align-items: center; justify-content: center; }
+  .overlay.show { display: flex; }
+  .msgbox { width: 50rem; background: #141725; border: .1rem solid var(--glass-b); border-radius: 1.3rem; padding: 2rem; }
+  .msgbox h3 { font-size: 1.5rem; margin-bottom: 1rem; }
+  .msgbox textarea { width: 100%; height: 9rem; font: inherit; font-size: 1.3rem; padding: 1rem; border-radius: 1rem; border: .15rem solid var(--glass-b); background: rgba(0,0,0,.3); color: var(--txt); resize: none; }
+  .msgbox textarea.focus { border-color: var(--acc); }
+  .msgbox .row { margin-top: 1.1rem; }
+  #saver { position: absolute; inset: 0; display: none; }
+  #saver.show { display: block; }
+  #saver .info { position: absolute; right: 4rem; bottom: 4rem; text-shadow: 0 .3rem 2rem rgba(0,0,0,.6); }
+  #saver .time { font-size: 9rem; font-weight: 200; direction: ltr; line-height: 1; }
+  #saver .date { font-size: 1.6rem; margin-top: .6rem; }
+  #saver .pr { font-size: 1.3rem; color: var(--acc); margin-top: .4rem; }
+  #toast, #adhan { position: absolute; top: 2rem; left: 50%; transform: translateX(-50%); padding: .9rem 2.2rem; border-radius: 3rem; font-size: 1.2rem; font-weight: 700; display: none; box-shadow: 0 1rem 3rem rgba(0,0,0,.5); z-index: 5; }
+  #toast { background: #1b1c24; color: var(--txt); top: auto; bottom: 7rem; }
+  #adhan { background: var(--acc); color: #17130a; }
+  #toast.show, #adhan.show { display: block; }
+</style>
+</head>
+<body>
+<div class="scene" id="scene"></div>
+<div class="shade"></div>
+
+<div id="app">
+  <div class="top">
+    <div class="brand">
+      <div class="ar" id="greetAr">مساء الخير</div>
+      <div class="fr" id="greetFr">Bonsoir</div>
+    </div>
+    <div class="widgets">
+      <div class="w f" data-act="settings" title="Paramètres">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M12 1v4M12 19v4M4.2 4.2l2.8 2.8M17 17l2.8 2.8M1 12h4M19 12h4M4.2 19.8 7 17M17 7l2.8-2.8"/></svg>
+      </div>
+      <div class="w f" id="wNet" data-act="wifi"><div><div class="l">الشبكة · Réseau</div><div class="v" id="netTxt">متصل</div></div></div>
+      <div class="w"><div class="l">نواذيبو · Météo</div><div class="v" id="wTemp">--°</div><div class="s" id="wDesc"></div></div>
+      <div class="w"><div class="l">الصلاة القادمة · Prière</div><div class="v" id="wPr">—</div><div class="s" id="wPrCd"></div></div>
+    </div>
+  </div>
+
+  <div id="views">
+    <!-- Accueil -->
+    <div class="view on" id="v-home">
+      <div class="hero">
+        <div class="clock">
+          <div class="time"><span id="hm">--:--</span><small id="ampm"></small></div>
+          <div class="date" id="dAr"></div>
+          <div class="hijri" id="dHijri"></div>
+          <div class="fr" id="dFr"></div>
+        </div>
+        <div class="prayer">
+          <div class="lbl">مواقيت الصلاة · Horaires de prière — نواذيبو</div>
+          <div class="next"><span id="nName">—</span><span class="t" id="nTime">--:--</span></div>
+          <div class="cd" id="nCd"></div>
+          <div class="list" id="pList"></div>
+        </div>
+      </div>
+      <div class="sec">المفضلة · Favoris</div>
+      <div class="row" id="favs"></div>
+      <div class="cards">
+        <div class="card f" id="cDhikr" data-act="dhikr"><div class="tt" id="dkTitle">أذكار</div><div class="ss" id="dkTxt"></div><div class="ss fr" id="dkFr"></div></div>
+        <div class="card f" id="cVerse" data-act="verse"><div class="tt">آية اليوم · Verset du jour</div><div class="ss" id="vsTxt"></div><div class="ss fr" id="vsFr"></div></div>
+        <div class="card f" id="cMsg" data-act="msg"><div class="tt">رسالة العائلة · Message</div><div class="ss" id="msgTxt"></div></div>
+      </div>
+    </div>
+
+    <!-- Applications -->
+    <div class="view" id="v-apps">
+      <div class="vhead">
+        <div class="vt">التطبيقات<span>Toutes les applications</span></div>
+        <div class="btn f" id="editFav" data-act="editfav">★ تعديل المفضلة · Modifier les favoris</div>
+      </div>
+      <div class="grid" id="grid"></div>
+    </div>
+
+    <!-- Jeux -->
+    <div class="view" id="v-games">
+      <div class="vt">الألعاب<span>Jeux et PlayStation</span></div>
+      <div class="grid" id="games"></div>
+    </div>
+
+    <!-- Football -->
+    <div class="view" id="v-foot">
+      <div class="vhead">
+        <div class="vt">الكورة<span id="footSub">Matchs</span></div>
+      </div>
+      <div class="chips" id="leagues"></div>
+      <div class="matches" id="matches"></div>
+    </div>
+
+    <!-- Ambiances -->
+    <div class="view" id="v-themes">
+      <div class="vt">الأجواء<span>Ambiances — fond et couleur</span></div>
+      <div class="themes" id="themes"></div>
+      <div class="opts"><div class="lab">اللون · Couleur</div><div class="row" id="accents"></div></div>
+      <div class="opts"><div class="lab">شاشة الاستراحة · Écran de veille</div><div class="row" id="savers"></div></div>
+    </div>
+  </div>
+
+  <div id="dock"></div>
+</div>
+
+<div class="overlay" id="msgOv">
+  <div class="msgbox">
+    <h3>رسالة العائلة · Message de la famille</h3>
+    <textarea class="f" id="msgInput" maxlength="200" placeholder="اكتب رسالتك هنا… / Écrivez votre message…"></textarea>
+    <div class="row">
+      <div class="btn f" data-act="msgsave">حفظ · Enregistrer</div>
+      <div class="btn f" data-act="msgclear">مسح · Effacer</div>
+      <div class="btn f" data-act="close">رجوع · Retour</div>
+    </div>
+  </div>
+</div>
+
+<div id="saver"><div class="scene" id="saverScene"></div><div class="shade"></div>
+  <div class="info"><div class="time" id="svTime"></div><div class="date" id="svDate"></div><div class="pr" id="svPr"></div></div>
+</div>
+<div id="adhan"></div>
+<div id="toast"></div>
+
+<script>
+/* ================= Réglages ================= */
+const CITY = { ar: 'نواذيبو', fr: 'Nouadhibou', lat: 20.9310, lng: -17.0347, tz: 0, zone: 'Africa/Nouakchott' };
+const FAJR_ANGLE = 18, ISHA_ANGLE = 17;                 // Ligue islamique mondiale, Asr standard
+const ADJ = { fajr: 0, dhuhr: 2, asr: 0, maghrib: 2, isha: 0 };
+
+/* Pont vers Android (absent dans un navigateur : données de démonstration) */
+const A = window.Android || {
+  getApps: () => JSON.stringify([
+    { pkg: 'com.google.android.youtube.tv', label: 'YouTube' }, { pkg: 'com.netflix.ninja', label: 'Netflix' },
+    { pkg: 'net.mbc.shahid', label: 'Shahid' }, { pkg: 'com.disney.disneyplus', label: 'Disney+' },
+    { pkg: 'com.amazon.amazonvideo.livingroom', label: 'Prime Video' }, { pkg: 'org.videolan.vlc', label: 'VLC' },
+    { pkg: 'com.android.chrome', label: 'Chrome' }, { pkg: 'com.playstation.remoteplay', label: 'PS Remote Play' },
+    { pkg: 'com.gameloft.asphalt', label: 'Asphalt', game: true }, { pkg: 'com.xiaomi.mitv.mediaexplorer', label: 'Fichiers' }]),
+  getIcon: () => '', launch: p => console.log('launch', p), openSettings: () => console.log('settings'),
+  openWifi: () => console.log('wifi'), isOnline: () => true,
+};
+
+const store = {
+  get(k, d) { try { const v = localStorage.getItem(k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } },
+  set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} },
+};
+const $ = id => document.getElementById(id);
+const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+let toastT;
+function toast(t) { const e = $('toast'); e.textContent = t; e.classList.add('show'); clearTimeout(toastT); toastT = setTimeout(() => e.classList.remove('show'), 2500); }
+
+/* ================= Ambiances (dessins SVG originaux) ================= */
+function rnd(seed) { let s = seed; return () => (s = (s * 9301 + 49297) % 233280) / 233280; }
+function stars(n, seed, maxY) {
+  const r = rnd(seed); let h = '';
+  for (let i = 0; i < n; i++) h += `<circle cx="${(r() * 1600).toFixed(0)}" cy="${(r() * maxY).toFixed(0)}" r="${(r() * 1.6 + .4).toFixed(1)}" fill="#fff" opacity="${(r() * .7 + .2).toFixed(2)}"/>`;
+  return h;
+}
+function sky(id, stops) {
+  return `<linearGradient id="${id}" x1="0" y1="0" x2="0" y2="1">${stops.map(([o, c]) => `<stop offset="${o}" stop-color="${c}"/>`).join('')}</linearGradient>`;
+}
+const SCENES = {
+  nuit: () => {
+    const r = rnd(7); let b = '', w = '';
+    for (let x = -20; x < 1620;) {
+      const bw = 50 + r() * 90, bh = 160 + r() * 330, y = 900 - bh;
+      b += `<rect x="${x.toFixed(0)}" y="${y.toFixed(0)}" width="${bw.toFixed(0)}" height="${bh.toFixed(0)}" fill="${r() > .5 ? '#0b1024' : '#0e142c'}"/>`;
+      for (let wy = y + 14; wy < 880; wy += 22) for (let wx = x + 9; wx < x + bw - 12; wx += 18)
+        if (r() > .62) w += `<rect x="${wx.toFixed(0)}" y="${wy.toFixed(0)}" width="8" height="11" fill="#ffd37a" opacity="${(r() * .6 + .3).toFixed(2)}"/>`;
+      x += bw + 4;
+    }
+    return `<defs>${sky('g', [[0, '#040814'], [.55, '#15204a'], [1, '#4a3566']])}<radialGradient id="m"><stop offset="0" stop-color="#fff7da"/><stop offset="1" stop-color="#fff7da" stop-opacity="0"/></radialGradient></defs>
+      <rect width="1600" height="900" fill="url(#g)"/>${stars(140, 3, 500)}<circle cx="1220" cy="170" r="120" fill="url(#m)" opacity=".5"/><circle cx="1220" cy="170" r="48" fill="#fff4cf"/>${b}${w}`;
+  },
+  mer: () => {
+    const boat = (x, y, s) => `<g transform="translate(${x} ${y}) scale(${s})" fill="#120c1c"><path d="M-120 0 Q-60 26 0 26 Q60 26 130 -6 L118 -2 Q60 12 0 12 Q-60 12 -112 -8 Z"/><rect x="-6" y="-58" width="4" height="58"/><path d="M-2 -56 L38 -10 L-2 -10 Z" opacity=".9"/><circle cx="-40" cy="-6" r="7"/><rect x="-45" y="-2" width="10" height="10"/></g>`;
+    let ref = '';
+    for (let i = 0; i < 14; i++) ref += `<rect x="${800 - 100 + i * 7 - (i % 3) * 20}" y="${580 + i * 22}" width="${200 - i * 10}" height="4" rx="2" fill="#ffc77a" opacity="${.55 - i * .035}"/>`;
+    return `<defs>${sky('g', [[0, '#1a1a46'], [.45, '#7d3a73'], [.7, '#e2675e'], [1, '#ffb168']])}${sky('s', [[0, '#3c2f63'], [1, '#0a0d24']])}</defs>
+      <rect width="1600" height="900" fill="url(#g)"/>${stars(40, 5, 250)}<circle cx="800" cy="575" r="95" fill="#ffd08a"/><circle cx="800" cy="575" r="160" fill="#ffd08a" opacity=".15"/>
+      <path d="M0 560 L180 540 L320 552 L520 538 L640 560 L1600 560 L1600 580 L0 580Z" fill="#2a1834" opacity=".8"/>
+      <rect y="575" width="1600" height="325" fill="url(#s)"/>${ref}${boat(330, 700, 1.3)}${boat(1180, 660, .8)}${boat(1450, 760, 1.6)}`;
+  },
+  desert: () => `<defs>${sky('g', [[0, '#05081a'], [.6, '#1f1d48'], [1, '#5b3d5e']])}</defs>
+      <rect width="1600" height="900" fill="url(#g)"/>${stars(260, 11, 620)}<circle cx="420" cy="210" r="70" fill="#fff3d0"/><circle cx="447" cy="195" r="62" fill="#0c1029" opacity=".0"/>
+      <path d="M0 640 Q300 560 620 640 T1220 610 T1600 630 V900 H0Z" fill="#3a2840"/>
+      <path d="M0 720 Q400 620 800 710 T1600 690 V900 H0Z" fill="#2a1c30"/>
+      <path d="M0 800 Q500 720 1000 800 T1600 790 V900 H0Z" fill="#170f1d"/>
+      <g fill="#0d0912"><rect x="1210" y="660" width="5" height="60"/><path d="M1212 662 q-40 -10 -60 10 q30 -6 60 -6 q30 0 58 8 q-20 -22 -58 -12z"/></g>`,
+  mosquee: () => {
+    const minaret = x => `<rect x="${x}" y="430" width="36" height="420"/><rect x="${x - 8}" y="500" width="52" height="14"/><rect x="${x - 6}" y="620" width="48" height="12"/><path d="M${x} 430 L${x + 18} 360 L${x + 36} 430Z"/><rect x="${x + 16}" y="330" width="4" height="34"/>`;
+    return `<defs>${sky('g', [[0, '#0d1638'], [.5, '#3d3474'], [.8, '#c97a7a'], [1, '#f2b27a']])}</defs>
+      <rect width="1600" height="900" fill="url(#g)"/>${stars(90, 21, 380)}
+      <path d="M1250 150 a60 60 0 1 0 50 95 a48 48 0 1 1 -50 -95z" fill="#fff1c9"/>
+      <g fill="#140e22">${minaret(520)}${minaret(1044)}
+        <path d="M640 640 Q640 470 800 440 Q960 470 960 640Z"/><rect x="796" y="395" width="8" height="50"/><circle cx="800" cy="392" r="9"/>
+        <path d="M580 700 Q580 610 660 600 Q740 610 740 700Z"/><path d="M860 700 Q860 610 940 600 Q1020 610 1020 700Z"/>
+        <rect x="560" y="640" width="480" height="210"/><rect x="0" y="840" width="1600" height="60"/></g>
+      <g fill="#ffcf7a" opacity=".55"><path d="M770 850 v-80 q30 -40 60 0 v80z"/><rect x="620" y="720" width="22" height="40" rx="11"/><rect x="960" y="720" width="22" height="40" rx="11"/></g>`;
+  },
+  aurore: () => `<defs><filter id="b" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="70"/></filter>${sky('g', [[0, '#03050e'], [1, '#0b1226']])}</defs>
+      <rect width="1600" height="900" fill="url(#g)"/>${stars(160, 31, 900)}
+      <g filter="url(#b)" opacity=".85"><ellipse cx="500" cy="300" rx="520" ry="110" fill="#1fd1a0" transform="rotate(-12 500 300)"/>
+        <ellipse cx="1100" cy="260" rx="480" ry="100" fill="#6b5cff" transform="rotate(10 1100 260)"/>
+        <ellipse cx="850" cy="420" rx="400" ry="80" fill="#22b8d6"/></g>
+      <path d="M0 760 L220 640 L380 720 L560 600 L760 730 L980 620 L1200 740 L1400 650 L1600 720 V900 H0Z" fill="#05070f"/>`,
+};
+const THEMES = [
+  { id: 'nuit', ar: 'ليل المدينة', fr: 'Nuit en ville' }, { id: 'mer', ar: 'غروب البحر', fr: 'Coucher sur la mer' },
+  { id: 'desert', ar: 'الصحراء', fr: 'Désert étoilé' }, { id: 'mosquee', ar: 'فجر المسجد', fr: 'Aube' },
+  { id: 'aurore', ar: 'أضواء الشمال', fr: 'Aurore' },
+];
+const ACCENTS = ['#f2c879', '#7cc4ff', '#5ee0a8', '#ff8f8f', '#c7a6ff', '#ffffff'];
+const SAVERS = [[0, 'لا · Non'], [2, '2 min'], [5, '5 min'], [10, '10 min'], [30, '30 min']];
+const svgOf = (id, uid) => `<svg viewBox="0 0 1600 900" preserveAspectRatio="xMidYMid slice">${SCENES[id]().replace(/id="(\w+)"/g, `id="$1${uid}"`).replace(/url\(#(\w+)\)/g, `url(#$1${uid})`)}</svg>`;
+let cfg = Object.assign({ theme: 'mer', accent: ACCENTS[0], saver: 5 }, store.get('cfg', {}));
+function applyCfg() {
+  document.documentElement.style.setProperty('--acc', cfg.accent);
+  $('scene').innerHTML = svgOf(cfg.theme, 'm');
+  $('saverScene').innerHTML = svgOf(cfg.theme, 's');
+}
+
+/* ================= Heures de prière ================= */
+const rad = d => d * Math.PI / 180, deg = r => r * 180 / Math.PI;
+const fixH = h => ((h % 24) + 24) % 24, fixA = a => ((a % 360) + 360) % 360;
+function sunPos(jd) {
+  const D = jd - 2451545.0;
+  const g = fixA(357.529 + 0.98560028 * D), q = fixA(280.459 + 0.98564736 * D);
+  const L = fixA(q + 1.915 * Math.sin(rad(g)) + 0.020 * Math.sin(rad(2 * g)));
+  const e = 23.439 - 0.00000036 * D;
+  const RA = deg(Math.atan2(Math.cos(rad(e)) * Math.sin(rad(L)), Math.cos(rad(L)))) / 15;
+  return { decl: deg(Math.asin(Math.sin(rad(e)) * Math.sin(rad(L)))), eqt: q / 15 - fixH(RA) };
+}
+function prayerTimes(y, m, d) {
+  const jd = Date.UTC(y, m - 1, d) / 86400000 + 2440587.5 - CITY.lng / 360;
+  const { decl, eqt } = sunPos(jd + 0.5), lat = CITY.lat;
+  const noon = fixH(12 - eqt) + CITY.tz - CITY.lng / 15;
+  const T = a => deg(Math.acos((-Math.sin(rad(a)) - Math.sin(rad(decl)) * Math.sin(rad(lat))) / (Math.cos(rad(decl)) * Math.cos(rad(lat))))) / 15;
+  const asrAlt = deg(Math.atan(1 / (1 + Math.tan(rad(Math.abs(lat - decl))))));
+  const asr = deg(Math.acos((Math.sin(rad(asrAlt)) - Math.sin(rad(decl)) * Math.sin(rad(lat))) / (Math.cos(rad(decl)) * Math.cos(rad(lat))))) / 15;
+  const h = { fajr: noon - T(FAJR_ANGLE), sunrise: noon - T(0.833), dhuhr: noon, asr: noon + asr, maghrib: noon + T(0.833), isha: noon + T(ISHA_ANGLE) };
+  const out = {}; for (const k in h) out[k] = Math.round(h[k] * 60) + (ADJ[k] || 0);
+  return out;
+}
+const PRAYERS = [{ k: 'fajr', ar: 'الفجر', fr: 'Fajr' }, { k: 'dhuhr', ar: 'الظهر', fr: 'Dhuhr' }, { k: 'asr', ar: 'العصر', fr: 'Asr' }, { k: 'maghrib', ar: 'المغرب', fr: 'Maghrib' }, { k: 'isha', ar: 'العشاء', fr: 'Icha' }];
+
+function cityNow() {
+  const p = {};
+  new Intl.DateTimeFormat('en-GB', { timeZone: CITY.zone, year: 'numeric', month: 'numeric', day: 'numeric', hour: 'numeric', minute: 'numeric', second: 'numeric', hourCycle: 'h23' })
+    .formatToParts(new Date()).forEach(x => p[x.type] = +x.value);
+  return p;
+}
+const h12 = min => { const h = Math.floor(min / 60) % 24, m = min % 60; return (h % 12 || 12) + ':' + String(m).padStart(2, '0'); };
+function fmt(locale, opts, date) { try { return new Intl.DateTimeFormat(locale, Object.assign({ timeZone: CITY.zone }, opts)).format(date || new Date()); } catch (e) { return ''; } }
+function hijriParts(date) {
+  for (const cal of ['islamic-umalqura', 'islamic-civil', 'islamic']) {
+    try { const p = {}; new Intl.DateTimeFormat('en-u-ca-' + cal + '-nu-latn', { timeZone: CITY.zone, day: 'numeric', month: 'numeric', year: 'numeric' }).formatToParts(date).forEach(x => p[x.type] = parseInt(x.value, 10));
+      if (p.month) return { d: p.day, m: p.month, y: p.year }; } catch (e) {}
+  }
+  return null;
+}
+const HMONTHS = ['محرم','صفر','ربيع الأول','ربيع الآخر','جمادى الأولى','جمادى الآخرة','رجب','شعبان','رمضان','شوال','ذو القعدة','ذو الحجة'];
+
+function tick() {
+  const n = cityNow(), nowMin = n.hour * 60 + n.minute, hm = (n.hour % 12 || 12) + ':' + String(n.minute).padStart(2, '0');
+  $('hm').textContent = hm; $('svTime').textContent = hm;
+  $('ampm').textContent = n.hour < 12 ? 'ص · AM' : 'م · PM';
+  const morning = n.hour >= 4 && n.hour < 12, evening = n.hour >= 17 || n.hour < 4;
+  $('greetAr').textContent = morning ? 'صباح الخير' : evening ? 'مساء الخير' : 'طاب يومكم';
+  $('greetFr').textContent = morning ? 'Bonjour' : evening ? 'Bonsoir' : 'Bon après-midi';
+  const dAr = fmt('ar-u-nu-latn', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+  $('dAr').textContent = dAr; $('svDate').textContent = dAr;
+  $('dFr').textContent = fmt('fr-FR', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+  const hj = hijriParts(new Date());
+  $('dHijri').textContent = hj ? `${hj.d} ${HMONTHS[hj.m - 1]} ${hj.y} هـ${hj.m === 9 ? ' · رمضان كريم' : ''}` : '';
+
+  const t = prayerTimes(n.year, n.month, n.day);
+  let next = PRAYERS.find(p => t[p.k] > nowMin), tomorrow = false;
+  if (!next) { next = PRAYERS[0]; tomorrow = true; }
+  const nextMin = tomorrow ? (() => { const d = new Date(Date.UTC(n.year, n.month - 1, n.day + 1)); return prayerTimes(d.getUTCFullYear(), d.getUTCMonth() + 1, d.getUTCDate()).fajr + 1440; })() : t[next.k];
+  const left = nextMin - nowMin, lh = Math.floor(left / 60), lm = left % 60;
+  const cd = `بعد ${lh ? lh + ' س ' : ''}${lm} د · dans ${lh ? lh + ' h ' : ''}${lm} min`;
+  $('nName').textContent = next.ar + ' · ' + next.fr; $('nTime').textContent = h12(nextMin % 1440); $('nCd').textContent = cd;
+  $('wPr').textContent = next.ar + ' ' + h12(nextMin % 1440); $('wPrCd').textContent = cd;
+  $('svPr').textContent = `${next.ar} ${h12(nextMin % 1440)} — ${cd}`;
+  $('pList').innerHTML = PRAYERS.map(p => `<div class="p${p.k === next.k ? ' on' : ''}"><div class="n">${p.ar}</div><div class="h">${h12(t[p.k])}</div></div>`).join('');
+  const cur = PRAYERS.find(p => nowMin >= t[p.k] && nowMin < t[p.k] + 10);
+  if (cur) { $('adhan').textContent = `حان الآن وقت صلاة ${cur.ar} · C'est l'heure de ${cur.fr}`; $('adhan').classList.add('show'); }
+  else $('adhan').classList.remove('show');
+  const on = (() => { try { return A.isOnline(); } catch (e) { return navigator.onLine; } })();
+  $('wNet').classList.toggle('off', !on);
+  $('netTxt').textContent = on ? 'متصل · OK' : 'غير متصل';
+}
+
+/* ================= Météo (Open-Meteo, sans clé) ================= */
+const WCODE = c => c === 0 ? ['صافٍ', 'Dégagé'] : c <= 3 ? ['غائم جزئياً', 'Nuageux'] : c <= 48 ? ['ضباب', 'Brouillard'] : c <= 67 ? ['مطر', 'Pluie'] : c <= 82 ? ['زخات', 'Averses'] : ['عاصفة', 'Orage'];
+function showWeather(w) { if (!w) return; const [ar, fr] = WCODE(w.code); $('wTemp').textContent = Math.round(w.t) + '°'; $('wDesc').textContent = ar + ' · ' + fr; }
+async function weather() {
+  showWeather(store.get('weather', null));
+  try { const j = await (await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${CITY.lat}&longitude=${CITY.lng}&current=temperature_2m,weather_code&timezone=auto`)).json();
+    const w = { t: j.current.temperature_2m, code: j.current.weather_code }; store.set('weather', w); showWeather(w); } catch (e) {}
+}
+
+/* ================= Adhkar, versets, message ================= */
+const ADHKAR = [
+  ['سُبْحَانَ اللَّهِ وَبِحَمْدِهِ', 'Gloire et louange à Allah (100 fois)'],
+  ['أَسْتَغْفِرُ اللَّهَ وَأَتُوبُ إِلَيْهِ', 'Je demande pardon à Allah et je me repens à Lui'],
+  ['لَا إِلَٰهَ إِلَّا اللَّهُ وَحْدَهُ لَا شَرِيكَ لَهُ، لَهُ الْمُلْكُ وَلَهُ الْحَمْدُ وَهُوَ عَلَىٰ كُلِّ شَيْءٍ قَدِيرٌ', 'Nul dieu sauf Allah, Seul, sans associé'],
+  ['حَسْبِيَ اللَّهُ لَا إِلَٰهَ إِلَّا هُوَ عَلَيْهِ تَوَكَّلْتُ وَهُوَ رَبُّ الْعَرْشِ الْعَظِيمِ', 'Allah me suffit ; en Lui je place ma confiance (7 fois)'],
+  ['بِسْمِ اللَّهِ الَّذِي لَا يَضُرُّ مَعَ اسْمِهِ شَيْءٌ فِي الْأَرْضِ وَلَا فِي السَّمَاءِ', 'Au nom d\'Allah, avec le nom de qui rien ne nuit (3 fois)'],
+  ['اللَّهُمَّ صَلِّ وَسَلِّمْ عَلَىٰ نَبِيِّنَا مُحَمَّدٍ', 'Ô Allah, prie sur notre Prophète Muhammad'],
+];
+const VERSES = [
+  ['فَإِنَّ مَعَ الْعُسْرِ يُسْرًا', 'Avec la difficulté vient la facilité — Ach-Charh 5'],
+  ['فَاذْكُرُونِي أَذْكُرْكُمْ', 'Souvenez-vous de Moi, Je Me souviendrai de vous — Al-Baqara 152'],
+  ['وَقُل رَّبِّ زِدْنِي عِلْمًا', '« Seigneur, accrois mes connaissances » — Ta-Ha 114'],
+  ['أَلَا بِذِكْرِ اللَّهِ تَطْمَئِنُّ الْقُلُوبُ', 'Par l\'évocation d\'Allah les cœurs se tranquillisent — Ar-Ra\'d 28'],
+  ['وَمَن يَتَوَكَّلْ عَلَى اللَّهِ فَهُوَ حَسْبُهُ', 'Quiconque place sa confiance en Allah, Il lui suffit — At-Talaq 3'],
+  ['لَا يُكَلِّفُ اللَّهُ نَفْسًا إِلَّا وُسْعَهَا', 'Allah n\'impose à aucune âme plus que sa capacité — Al-Baqara 286'],
+  ['وَهُوَ مَعَكُمْ أَيْنَ مَا كُنتُمْ', 'Il est avec vous où que vous soyez — Al-Hadid 4'],
+];
+let dkI = 0, vsI = Math.floor(Date.now() / 86400000) % VERSES.length;
+function showDhikr() { const h = cityNow().hour; $('dkTitle').textContent = h >= 3 && h < 14 ? 'أذكار الصباح · Matin' : 'أذكار المساء · Soir'; $('dkTxt').textContent = ADHKAR[dkI][0]; $('dkFr').textContent = ADHKAR[dkI][1]; }
+function showVerse() { $('vsTxt').textContent = '﴿ ' + VERSES[vsI][0] + ' ﴾'; $('vsFr').textContent = VERSES[vsI][1]; }
+function showMsg() { $('msgTxt').textContent = store.get('msg', '') || 'اضغط OK لكتابة رسالة · OK pour écrire'; }
+
+/* ================= Applications ================= */
+let allApps = [], favs = [], editMode = false;
+const iconCache = {};
+const DEFAULT_FAVS = ['youtube', 'smarttube', 'netflix', 'shahid', 'disney', 'amazonvideo', 'primevideo', 'chrome', 'browser', 'vlc', 'iptv', 'kodi'];
+const GAME_HINTS = ['playstation', 'remoteplay', 'xbox', 'gamepass', 'geforce', 'steamlink', 'game', 'gameloft', 'emulat', 'retroarch', 'ppsspp'];
+function loadApps() {
+  try { allApps = JSON.parse(A.getApps()) || []; } catch (e) { allApps = []; }
+  allApps.sort((a, b) => a.label.localeCompare(b.label));
+  const saved = store.get('favs', null);
+  if (saved) favs = saved;
+  else {
+    favs = [];
+    DEFAULT_FAVS.forEach(k => allApps.forEach(a => { if (a.pkg.toLowerCase().includes(k) && !favs.includes(a.pkg)) favs.push(a.pkg); }));
+    allApps.forEach(a => { if (favs.length < 6 && !favs.includes(a.pkg)) favs.push(a.pkg); });
+    favs = favs.slice(0, 6);
+  }
+  favs = favs.filter(p => allApps.some(a => a.pkg === p));
+}
+const isGame = a => a.game || GAME_HINTS.some(k => (a.pkg + ' ' + a.label).toLowerCase().includes(k));
+function icon(pkg) {
+  if (!(pkg in iconCache)) { try { iconCache[pkg] = JSON.parse(A.getIcon(pkg) || 'null'); } catch (e) { iconCache[pkg] = null; } }
+  return iconCache[pkg];
+}
+function tileHTML(app) {
+  const ic = icon(app.pkg);
+  if (ic && ic.data) return `<div class="tile"><img class="${ic.banner ? 'banner' : 'icon'}" src="${ic.data}" alt=""></div>`;
+  return `<div class="tile">${esc(app.label.charAt(0))}</div>`;
+}
+const appCell = (a, cls, act) => `<div class="${cls} f" data-act="${act}" data-pkg="${esc(a.pkg)}">${cls === 'gapp' && favs.includes(a.pkg) ? '<span class="star">★</span>' : ''}${tileHTML(a)}<div class="name">${esc(a.label)}</div></div>`;
+function renderFavs() {
+  const SVG_ALL = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="2"/><rect x="14" y="3" width="7" height="7" rx="2"/><rect x="3" y="14" width="7" height="7" rx="2"/><rect x="14" y="14" width="7" height="7" rx="2"/></svg>';
+  $('favs').innerHTML = favs.map(p => appCell(allApps.find(x => x.pkg === p), 'app', 'launch')).join('') +
+    `<div class="app f" data-act="tab" data-tab="apps"><div class="tile">${SVG_ALL}</div><div class="name">كل التطبيقات · Toutes</div></div>`;
+}
+function renderGrid() {
+  $('editFav').classList.toggle('on', editMode);
+  $('grid').innerHTML = allApps.map(a => appCell(a, 'gapp', 'gapp')).join('');
+}
+function renderGames() {
+  const g = allApps.filter(isGame);
+  $('games').innerHTML = g.length ? g.map(a => appCell(a, 'gapp', 'launch')).join('')
+    : '<div class="empty">لا توجد ألعاب مثبتة · Aucun jeu installé. Installez « PS Remote Play » ou vos jeux depuis le Play Store.</div>';
+}
+function launchMatch(keys, name) {
+  const a = keys.map(k => allApps.find(x => x.pkg.toLowerCase().includes(k))).find(Boolean);
+  if (a) A.launch(a.pkg); else toast(name + ' غير مثبت · non installé');
+}
+
+/* ================= Football (scores ESPN, sans clé) ================= */
+const LEAGUES = [
+  { id: 'uefa.champions', ar: 'دوري الأبطال', fr: 'Ligue des champions' }, { id: 'esp.1', ar: 'الإسباني', fr: 'Liga' },
+  { id: 'eng.1', ar: 'الإنجليزي', fr: 'Premier League' }, { id: 'fra.1', ar: 'الفرنسي', fr: 'Ligue 1' },
+  { id: 'ita.1', ar: 'الإيطالي', fr: 'Serie A' }, { id: 'ksa.1', ar: 'السعودي', fr: 'Saudi Pro League' },
+];
+let footLg = store.get('footLg', 'uefa.champions'), footData = null, footErr = false, footTimer = null;
+function renderLeagues() {
+  $('leagues').innerHTML = LEAGUES.map(l => `<div class="btn f${l.id === footLg ? ' on' : ''}" data-act="league" data-lg="${l.id}">${l.ar} · ${l.fr}</div>`).join('');
+}
+function renderFoot() {
+  const lg = LEAGUES.find(l => l.id === footLg);
+  $('footSub').textContent = lg.fr;
+  const el = $('matches');
+  if (!footData) { el.innerHTML = `<div class="empty">${footErr ? 'تعذر التحميل · Impossible de charger les matchs (connexion ?)' : 'جار التحميل… · Chargement…'}</div>`; return; }
+  if (!footData.length) { el.innerHTML = '<div class="empty">لا توجد مباريات · Aucun match prévu pour le moment</div>'; return; }
+  el.innerHTML = footData.map(m => {
+    const live = m.state === 'in', pre = m.state === 'pre';
+    const when = pre ? fmt('fr-FR', { weekday: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' }, new Date(m.date)) : m.detail;
+    const team = (t, c) => `<div class="team ${c}">${t.logo ? `<img src="${esc(t.logo)}" alt="">` : ''}<span>${esc(t.n)}</span></div>`;
+    // RTL : l'équipe à domicile est à droite, donc son score aussi
+    return `<div class="match f" data-act="none">${team(m.home, 'h')}<div class="score"><b>${pre ? 'vs' : esc(m.away.s) + ' - ' + esc(m.home.s)}</b><i class="${live ? 'live' : ''}">${live ? '● ' : ''}${esc(when)}</i></div>${team(m.away, 'a')}</div>`;
+  }).join('');
+}
+async function loadFoot() {
+  const lg = footLg, cache = store.get('foot-' + lg, null);
+  footData = cache ? cache.ev : null; footErr = false; renderFoot();
+  try {
+    const j = await (await fetch(`https://site.api.espn.com/apis/site/v2/sports/soccer/${lg}/scoreboard`)).json();
+    const ev = (j.events || []).map(e => {
+      const c = e.competitions[0], h = c.competitors.find(x => x.homeAway === 'home'), a = c.competitors.find(x => x.homeAway === 'away');
+      const t = x => ({ n: x.team.shortDisplayName || x.team.displayName, logo: x.team.logo, s: x.score });
+      return { date: e.date, state: e.status.type.state, detail: e.status.type.shortDetail, home: t(h), away: t(a) };
+    });
+    store.set('foot-' + lg, { t: Date.now(), ev });
+    if (lg === footLg) { footData = ev; renderFoot(); }
+  } catch (e) { if (lg === footLg) { footErr = true; renderFoot(); } }
+}
+
+/* ================= Ambiances ================= */
+function renderThemes() {
+  $('themes').innerHTML = THEMES.map((t, i) => `<div class="th f${t.id === cfg.theme ? ' sel' : ''}" data-act="theme" data-id="${t.id}"><div class="pv">${svgOf(t.id, 't' + i)}</div><div class="nm">${t.ar} · ${t.fr}</div></div>`).join('');
+  $('accents').innerHTML = ACCENTS.map(c => `<div class="sw f${c === cfg.accent ? ' sel' : ''}" data-act="accent" data-c="${c}" style="background:${c}"></div>`).join('');
+  $('savers').innerHTML = SAVERS.map(([m, l]) => `<div class="btn f${m === cfg.saver ? ' on' : ''}" data-act="saver" data-m="${m}">${l}</div>`).join('');
+}
+function saveCfg() { store.set('cfg', cfg); applyCfg(); }
+
+/* ================= Dock et vues ================= */
+const I = p => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${p}</svg>`;
+const DOCK = [
+  { tab: 'home', ar: 'الرئيسية', fr: 'Accueil', i: I('<path d="M3 11l9-8 9 8v10H3z"/><path d="M9 21v-6h6v6"/>') },
+  { tab: 'apps', ar: 'التطبيقات', fr: 'Applis', i: I('<rect x="3" y="3" width="7" height="7" rx="2"/><rect x="14" y="3" width="7" height="7" rx="2"/><rect x="3" y="14" width="7" height="7" rx="2"/><rect x="14" y="14" width="7" height="7" rx="2"/>') },
+  { act: 'youtube', ar: 'يوتيوب', fr: 'YouTube', i: I('<rect x="2" y="5" width="20" height="14" rx="4"/><path d="M10 9l5 3-5 3z" fill="currentColor"/>') },
+  { tab: 'foot', ar: 'الكورة', fr: 'Football', i: I('<circle cx="12" cy="12" r="9"/><path d="M12 7l4 3-1.5 4.5h-5L8 10z"/>') },
+  { tab: 'games', ar: 'الألعاب', fr: 'Jeux', i: I('<path d="M6 9h12a4 4 0 0 1 3.8 5.3l-1 3a2 2 0 0 1-3.3.8L15 16H9l-2.5 2.1a2 2 0 0 1-3.3-.8l-1-3A4 4 0 0 1 6 9z"/><path d="M8 12v3M6.5 13.5h3"/>') },
+  { tab: 'themes', ar: 'الأجواء', fr: 'Ambiances', i: I('<path d="M12 3a9 9 0 1 0 9 9c0-1-1-1.5-2-1.5h-2a2 2 0 0 1-1.5-3.4C16.5 6 15 3 12 3z"/><circle cx="7.5" cy="11" r="1"/><circle cx="10" cy="7" r="1"/>') },
+  { act: 'settings', ar: 'الإعدادات', fr: 'Réglages', i: I('<circle cx="12" cy="12" r="3"/><path d="M12 1v4M12 19v4M4.2 4.2l2.8 2.8M17 17l2.8 2.8M1 12h4M19 12h4M4.2 19.8 7 17M17 7l2.8-2.8"/>') },
+];
+let tab = 'home', overlay = null, focused = null;
+function renderDock() {
+  $('dock').innerHTML = DOCK.map(d => `<div class="dk f${d.tab === tab ? ' cur' : ''}" data-act="${d.act || 'tab'}" data-tab="${d.tab || ''}">${d.i}<span>${d.ar} · ${d.fr}</span></div>`).join('');
+}
+function showTab(t, keepFocusOnDock) {
+  tab = t;
+  document.querySelectorAll('.view').forEach(v => v.classList.toggle('on', v.id === 'v-' + t));
+  clearInterval(footTimer);
+  if (t === 'apps') { editMode = false; renderGrid(); }
+  if (t === 'games') renderGames();
+  if (t === 'foot') { renderLeagues(); loadFoot(); footTimer = setInterval(loadFoot, 60000); }
+  if (t === 'themes') renderThemes();
+  if (t === 'home') renderFavs();
+  renderDock();
+  const dk = document.querySelector(`#dock .f[data-tab="${t}"]`);
+  setFocus(keepFocusOnDock ? dk : ($('v-' + t).querySelector('.f') || dk));
+}
+
+/* ================= Navigation à la télécommande ================= */
+function setFocus(el) {
+  if (!el) return;
+  if (focused) focused.classList.remove('focus');
+  focused = el; el.classList.add('focus');
+  if (el.tagName === 'TEXTAREA') el.focus(); else if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
+  el.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+}
+function move(dir) {
+  const root = overlay ? $(overlay) : document.getElementById('app');
+  const items = [...root.querySelectorAll('.f')].filter(el => el.offsetParent !== null);
+  if (!focused || !items.includes(focused)) return setFocus(items[0]);
+  const r = focused.getBoundingClientRect(), cx = r.left + r.width / 2, cy = r.top + r.height / 2;
+  let best = null, bestS = Infinity;
+  items.forEach(el => {
+    if (el === focused) return;
+    const b = el.getBoundingClientRect(), dx = b.left + b.width / 2 - cx, dy = b.top + b.height / 2 - cy;
+    let main, side;
+    if (dir === 'left')  { if (dx >= -2) return; main = -dx; side = Math.abs(dy); }
+    if (dir === 'right') { if (dx <= 2) return;  main = dx;  side = Math.abs(dy); }
+    if (dir === 'up')    { if (dy >= -2) return; main = -dy; side = Math.abs(dx); }
+    if (dir === 'down')  { if (dy <= 2) return;  main = dy;  side = Math.abs(dx); }
+    const s = main + side * 2.5;
+    if (s < bestS) { bestS = s; best = el; }
+  });
+  if (best) setFocus(best);
+}
+function back() {
+  if (overlay) { $(overlay).classList.remove('show'); overlay = null; setFocus($('cMsg')); return; }
+  if (tab !== 'home') return showTab('home', true);
+  setFocus(document.querySelector('#favs .f'));
+}
+window.onBack = back;
+
+function activate(el) {
+  const d = el.dataset;
+  switch (d.act) {
+    case 'tab': showTab(d.tab); break;
+    case 'launch': A.launch(d.pkg); break;
+    case 'settings': A.openSettings(); break;
+    case 'wifi': A.openWifi(); break;
+    case 'youtube': launchMatch(['youtube.tv', 'smarttube', 'youtube'], 'YouTube'); break;
+    case 'editfav': editMode = !editMode; renderGrid(); setFocus($('editFav')); break;
+    case 'gapp':
+      if (editMode) {
+        favs = favs.includes(d.pkg) ? favs.filter(p => p !== d.pkg) : favs.concat(d.pkg).slice(-8);
+        store.set('favs', favs); renderGrid(); setFocus(document.querySelector(`#grid .f[data-pkg="${CSS.escape(d.pkg)}"]`));
+      } else A.launch(d.pkg);
+      break;
+    case 'league': footLg = d.lg; store.set('footLg', footLg); renderLeagues(); setFocus(document.querySelector(`#leagues .f[data-lg="${d.lg}"]`)); loadFoot(); break;
+    case 'theme': cfg.theme = d.id; saveCfg(); renderThemes(); setFocus(document.querySelector(`#themes .f[data-id="${d.id}"]`)); break;
+    case 'accent': cfg.accent = d.c; saveCfg(); renderThemes(); setFocus(document.querySelector(`#accents .f[data-c="${d.c}"]`)); break;
+    case 'saver': cfg.saver = +d.m; saveCfg(); renderThemes(); setFocus(document.querySelector(`#savers .f[data-m="${d.m}"]`)); break;
+    case 'dhikr': dkI = (dkI + 1) % ADHKAR.length; showDhikr(); break;
+    case 'verse': vsI = (vsI + 1) % VERSES.length; showVerse(); break;
+    case 'msg': $('msgInput').value = store.get('msg', ''); overlay = 'msgOv'; $('msgOv').classList.add('show'); setFocus($('msgInput')); break;
+    case 'msgsave': store.set('msg', $('msgInput').value.trim()); showMsg(); back(); break;
+    case 'msgclear': $('msgInput').value = ''; break;
+    case 'close': back(); break;
+  }
+}
+
+/* ================= Écran de veille ================= */
+let idle = 0;
+const saverOn = () => $('saver').classList.contains('show');
+function wake() { idle = 0; if (saverOn()) { $('saver').classList.remove('show'); return true; } return false; }
+setInterval(() => { idle++; if (cfg.saver && idle >= cfg.saver && !overlay) $('saver').classList.add('show'); }, 60000);
+
+document.addEventListener('keydown', e => {
+  if (wake()) { e.preventDefault(); return; }
+  const k = e.key, typing = focused && focused.tagName === 'TEXTAREA';
+  const dirs = { ArrowLeft: 'left', ArrowRight: 'right', ArrowUp: 'up', ArrowDown: 'down' };
+  if (dirs[k]) { if (typing && (k === 'ArrowLeft' || k === 'ArrowRight')) return; e.preventDefault(); move(dirs[k]); }
+  else if ((k === 'Enter' || k === ' ' || e.keyCode === 23) && !typing) { e.preventDefault(); if (focused) activate(focused); }
+  else if (k === 'Escape' || k === 'GoBack' || k === 'BrowserBack') { e.preventDefault(); back(); }
+});
+document.addEventListener('click', e => { if (wake()) return; const el = e.target.closest('.f'); if (el) { setFocus(el); activate(el); } });
+
+/* Appelé par Android au retour sur l'accueil (appli installée/désinstallée) */
+window.refreshApps = () => { wake(); loadApps(); if (tab === 'home') renderFavs(); if (tab === 'apps') renderGrid(); if (tab === 'games') renderGames(); };
+
+/* ================= Démarrage ================= */
+applyCfg(); loadApps(); renderDock(); renderFavs(); tick(); weather(); showDhikr(); showVerse(); showMsg();
+setFocus(document.querySelector('#favs .f'));
+setInterval(tick, 15000);
+setInterval(weather, 30 * 60000);
+setInterval(() => { dkI = (dkI + 1) % ADHKAR.length; showDhikr(); }, 60000);
+</script>
+</body>
+</html>
