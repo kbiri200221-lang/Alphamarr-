@@ -128,10 +128,16 @@
   .msgbox .row { margin-top: 1.1rem; }
   #saver { position: absolute; inset: 0; display: none; }
   #saver.show { display: block; }
-  #saver .info { position: absolute; right: 4rem; bottom: 4rem; text-shadow: 0 .3rem 2rem rgba(0,0,0,.6); }
-  #saver .time { font-size: 9rem; font-weight: 200; direction: ltr; line-height: 1; }
-  #saver .date { font-size: 1.6rem; margin-top: .6rem; }
-  #saver .pr { font-size: 1.3rem; color: var(--acc); margin-top: .4rem; }
+  #saver .info { position: absolute; right: 4rem; bottom: 3rem; text-shadow: 0 .3rem 2rem rgba(0,0,0,.6); }
+  #saver .time { font-size: 5rem; font-weight: 200; direction: ltr; line-height: 1; }
+  #saver .date { font-size: 1.3rem; margin-top: .4rem; }
+  #saver .pr { font-size: 1.1rem; color: var(--acc); margin-top: .3rem; }
+  #svBox { position: absolute; left: 8rem; right: 8rem; top: 22%; text-align: center; transition: opacity 1.2s; text-shadow: 0 .3rem 2.5rem rgba(0,0,0,.8); }
+  #svBox.hide { opacity: 0; }
+  #svKind { font-size: 1.3rem; color: var(--acc); margin-bottom: 1.4rem; }
+  #svAr { font-size: 4rem; line-height: 1.7; font-weight: 600; }
+  #svFr { font-size: 1.35rem; color: rgba(255,255,255,.82); margin-top: 1.4rem; direction: ltr; }
+  #svRef { font-size: 1.1rem; color: var(--acc); margin-top: .6rem; }
   #toast, #adhan { position: absolute; top: 2rem; left: 50%; transform: translateX(-50%); padding: .9rem 2.2rem; border-radius: 3rem; font-size: 1.2rem; font-weight: 700; display: none; box-shadow: 0 1rem 3rem rgba(0,0,0,.5); z-index: 5; }
   #toast { background: #1b1c24; color: var(--txt); top: auto; bottom: 7rem; }
   #adhan { background: var(--acc); color: #17130a; }
@@ -232,7 +238,8 @@
   </div>
 </div>
 
-<div id="saver"><div class="scene" id="saverScene"></div><div class="shade"></div>
+<div id="saver"><div class="scene" id="saverScene"></div><div class="shade" style="background:rgba(0,0,0,.45)"></div>
+  <div id="svBox"><div id="svKind"></div><div id="svAr"></div><div id="svFr"></div><div id="svRef"></div></div>
   <div class="info"><div class="time" id="svTime"></div><div class="date" id="svDate"></div><div class="pr" id="svPr"></div></div>
 </div>
 <div id="adhan"></div>
@@ -531,7 +538,8 @@ async function loadFoot() {
 function renderThemes() {
   $('themes').innerHTML = THEMES.map((t, i) => `<div class="th f${t.id === cfg.theme ? ' sel' : ''}" data-act="theme" data-id="${t.id}"><div class="pv">${svgOf(t.id, 't' + i)}</div><div class="nm">${t.ar} · ${t.fr}</div></div>`).join('');
   $('accents').innerHTML = ACCENTS.map(c => `<div class="sw f${c === cfg.accent ? ' sel' : ''}" data-act="accent" data-c="${c}" style="background:${c}"></div>`).join('');
-  $('savers').innerHTML = SAVERS.map(([m, l]) => `<div class="btn f${m === cfg.saver ? ' on' : ''}" data-act="saver" data-m="${m}">${l}</div>`).join('');
+  $('savers').innerHTML = SAVERS.map(([m, l]) => `<div class="btn f${m === cfg.saver ? ' on' : ''}" data-act="saver" data-m="${m}">${l}</div>`).join('') +
+    '<div class="btn f" data-act="preview">👁 معاينة · Aperçu</div>';
 }
 function saveCfg() { store.set('cfg', cfg); applyCfg(); }
 
@@ -617,6 +625,7 @@ function activate(el) {
     case 'theme': cfg.theme = d.id; saveCfg(); renderThemes(); setFocus(document.querySelector(`#themes .f[data-id="${d.id}"]`)); break;
     case 'accent': cfg.accent = d.c; saveCfg(); renderThemes(); setFocus(document.querySelector(`#accents .f[data-c="${d.c}"]`)); break;
     case 'saver': cfg.saver = +d.m; saveCfg(); renderThemes(); setFocus(document.querySelector(`#savers .f[data-m="${d.m}"]`)); break;
+    case 'preview': openSaver(); break;
     case 'dhikr': dkI = (dkI + 1) % ADHKAR.length; showDhikr(); break;
     case 'verse': vsI = (vsI + 1) % VERSES.length; showVerse(); break;
     case 'msg': $('msgInput').value = store.get('msg', ''); overlay = 'msgOv'; $('msgOv').classList.add('show'); setFocus($('msgInput')); break;
@@ -627,10 +636,40 @@ function activate(el) {
 }
 
 /* ================= Écran de veille ================= */
+// Versets et salât ala Nabi affichés en alternance pendant la veille
+const SV_VERSES = VERSES.map(v => { const i = v[1].lastIndexOf(' — '); return [v[0], v[1].slice(0, i), v[1].slice(i + 3)]; }).concat([
+  ['إِنَّ اللَّهَ وَمَلَائِكَتَهُ يُصَلُّونَ عَلَى النَّبِيِّ ۚ يَا أَيُّهَا الَّذِينَ آمَنُوا صَلُّوا عَلَيْهِ وَسَلِّمُوا تَسْلِيمًا', 'Allah et Ses anges prient sur le Prophète ; ô croyants, priez sur lui et adressez-lui vos salutations', 'Al-Ahzab 56'],
+  ['إِنَّ اللَّهَ مَعَ الصَّابِرِينَ', 'Allah est avec ceux qui sont patients', 'Al-Baqara 153'],
+  ['وَإِذَا سَأَلَكَ عِبَادِي عَنِّي فَإِنِّي قَرِيبٌ', 'Quand Mes serviteurs t\'interrogent sur Moi, Je suis tout proche', 'Al-Baqara 186'],
+  ['رَبَّنَا آتِنَا فِي الدُّنْيَا حَسَنَةً وَفِي الْآخِرَةِ حَسَنَةً وَقِنَا عَذَابَ النَّارِ', 'Seigneur, accorde-nous une belle part ici-bas et dans l\'au-delà, et protège-nous du feu', 'Al-Baqara 201'],
+  ['وَقَالَ رَبُّكُمُ ادْعُونِي أَسْتَجِبْ لَكُمْ', 'Votre Seigneur a dit : « Invoquez-Moi, Je vous répondrai »', 'Ghafir 60'],
+  ['قُلْ هُوَ اللَّهُ أَحَدٌ', 'Dis : Il est Allah, l\'Unique', 'Al-Ikhlas 1'],
+]);
+const SV_SALAWAT = [
+  ['اللَّهُمَّ صَلِّ وَسَلِّمْ عَلَى نَبِيِّنَا مُحَمَّدٍ', 'Ô Allah, prie sur notre Prophète Muhammad et salue-le'],
+  ['اللَّهُمَّ صَلِّ عَلَى مُحَمَّدٍ وَعَلَى آلِ مُحَمَّدٍ كَمَا صَلَّيْتَ عَلَى إِبْرَاهِيمَ وَعَلَى آلِ إِبْرَاهِيمَ إِنَّكَ حَمِيدٌ مَجِيدٌ', 'Ô Allah, prie sur Muhammad et sa famille comme Tu as prié sur Ibrahim et sa famille ; Tu es digne de louange et de gloire'],
+  ['صَلَّى اللَّهُ عَلَيْهِ وَسَلَّمَ', 'Que la prière et la paix d\'Allah soient sur lui'],
+  ['اللَّهُمَّ صَلِّ عَلَى سَيِّدِنَا مُحَمَّدٍ عَدَدَ مَا ذَكَرَهُ الذَّاكِرُونَ', 'Ô Allah, prie sur notre maître Muhammad autant de fois que l\'invoquent ceux qui L\'invoquent'],
+];
+let svN = 0, svTimer = null;
+function svShow() {
+  const sal = svN % 2 === 1, box = $('svBox');
+  const item = sal ? SV_SALAWAT[Math.floor(svN / 2) % SV_SALAWAT.length] : SV_VERSES[Math.floor(svN / 2) % SV_VERSES.length];
+  box.classList.add('hide');
+  setTimeout(() => {
+    $('svKind').textContent = sal ? 'الصلاة على النبي ﷺ · Prière sur le Prophète' : 'قال الله تعالى · Parole d\'Allah';
+    $('svAr').textContent = sal ? item[0] : '﴿ ' + item[0] + ' ﴾';
+    $('svFr').textContent = item[1];
+    $('svRef').textContent = sal ? '' : item[2];
+    box.classList.remove('hide');
+  }, 1200);
+  svN++;
+}
 let idle = 0;
 const saverOn = () => $('saver').classList.contains('show');
-function wake() { idle = 0; if (saverOn()) { $('saver').classList.remove('show'); return true; } return false; }
-setInterval(() => { idle++; if (cfg.saver && idle >= cfg.saver && !overlay) $('saver').classList.add('show'); }, 60000);
+function openSaver() { if (saverOn()) return; $('saver').classList.add('show'); svShow(); svTimer = setInterval(svShow, 20000); }
+function wake() { idle = 0; if (saverOn()) { $('saver').classList.remove('show'); clearInterval(svTimer); return true; } return false; }
+setInterval(() => { idle++; if (cfg.saver && idle >= cfg.saver && !overlay) openSaver(); }, 60000);
 
 document.addEventListener('keydown', e => {
   if (wake()) { e.preventDefault(); return; }
